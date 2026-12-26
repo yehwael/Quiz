@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1e7a9c">
+<title>كويز المذاكرة</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+html,body{margin:0;height:100%;background:#2e7d4f}
+iframe{display:block;width:100%;height:100vh;height:100dvh;border:0;background:#f3f9f3}
+</style>
+</head>
+<body>
+<iframe src="https://script.google.com/macros/s/AKfycbz3ytyMbepxLoj3QJfSWqWw3My4tUaw0maZ2h4kL92xtVJ6lb2ngAZk0VYQaErJVB5uyQ/exec" allow="clipboard-write" title="كويز المذاكرة"></iframe>
+<div id="ask" class="bar" hidden><span id="q">الموقع ظاهر؟</span><button id="yes">✓</button><button id="no">✗</button></div>
+<div id="plat" hidden><div class="bar"><button id="back">→ رجوع</button><a href="https://script.google.com/macros/s/AKfycbwhibUukIG9Fx0egTSRlv2Ece4XpG378saoBJiqWITvnysSvwaHmDmcp8_JZN2DAUM/exec" target="_blank" rel="noopener">افتح لوحدها</a></div></div>
+<div id="load" class="load" role="status"><div class="ring"><i></i><i></i><img src="icon.png" alt=""></div><div>متابعة الحلقات <span class="dots"><span>•</span><span>•</span><span>•</span></span></div></div>
+<div id="platLoad" class="load out" role="status"><div class="ring"><i></i><i></i></div><div>بفتح المنصة…</div></div>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)},app=$('app'),plat=$('plat'),ask=$('ask'),load=$('load'),pl=$('platLoad'),tries=0,ok=false,timer;
+  try{ok=localStorage.getItem('shown')==='1'}catch(e){}
+  ask.hidden=ok;
+  function done(){load.classList.add('out')}
+  // لو الموقع ما بعتش إنه جهز (صفحة دخول مثلا) شاشة التحميل بتتشال لوحدها
+  app.addEventListener('load',function(){clearTimeout(timer);timer=setTimeout(done,6000)});
+  setTimeout(done,25000);
+  $('yes').onclick=function(){ok=true;ask.hidden=true;try{localStorage.setItem('shown','1')}catch(e){}};
+  $('no').onclick=function(){
+    if(tries++){location.href="https://script.google.com/macros/s/AKfycbz3ytyMbepxLoj3QJfSWqWw3My4tUaw0maZ2h4kL92xtVJ6lb2ngAZk0VYQaErJVB5uyQ/exec";return}
+    load.classList.remove('out');app.src=app.src;$('q').textContent='ظهر دلوقتي؟';
+  };
+  function show(p){
+    if(p&&!plat.querySelector('iframe')){
+      var f=document.createElement('iframe');
+      pl.classList.remove('out');
+      f.onload=function(){setTimeout(function(){pl.classList.add('out')},800)};
+      setTimeout(function(){pl.classList.add('out')},15000);
+      f.src="https://script.google.com/macros/s/AKfycbz3ytyMbepxLoj3QJfSWqWw3My4tUaw0maZ2h4kL92xtVJ6lb2ngAZk0VYQaErJVB5uyQ/exec";plat.appendChild(f);
+    }
+    if(!p)pl.classList.add('out');
+    var el=p?plat:app;
+    plat.hidden=!p;app.hidden=p;ask.hidden=p||ok;
+    if(el.animate)el.animate([{opacity:0,transform:'translateX('+(p?-60:60)+'px)'},{opacity:1,transform:'none'}],{duration:400,easing:'cubic-bezier(.22,1,.36,1)'});
+  }
+  $('back').onclick=function(){show(false)};
+  window.addEventListener('message',function(e){
+    if(!/googleusercontent\.com$/.test(e.origin))return;
+    if(e.data==='hello'){e.source.postMessage('wrapper',e.origin);setTimeout(done,500)}
+    if(e.data==='open-platform')show(true);
+    if(e.data&&typeof e.data.title==='string')document.title=e.data.title;
+  });
+})();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>

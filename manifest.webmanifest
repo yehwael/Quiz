@@ -1,0 +1,12 @@
+{
+  "name": "quiz",
+  "short_name": "Quiz",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#2e7d4f",
+  "theme_color": "#2e7d4f",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
+}
