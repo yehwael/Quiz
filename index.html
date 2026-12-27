@@ -327,6 +327,24 @@ html,body{touch-action:pan-x pan-y}
 .veil{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:20px;background:#0b1a1255;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);touch-action:none;cursor:wait}
 .veilbox{display:flex;flex-direction:column;align-items:center;gap:12px;background:var(--card);border-radius:22px;padding:22px 30px;min-width:180px;text-align:center;box-shadow:0 14px 40px #0004}
 .spin2{width:46px;height:46px;border:5px solid var(--track);border-top-color:var(--g);border-radius:50%;animation:spin .8s linear infinite}
+.topline{position:fixed;top:env(safe-area-inset-top);left:0;right:0;height:4px;z-index:210;overflow:hidden;background:var(--light);pointer-events:none}
+.topline::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:0;border-radius:9px;background:var(--g);animation:slide 1s ease-in-out infinite alternate}
+@keyframes slide{from{left:0}to{left:60%}}
+.savebar{position:fixed;z-index:45;inset-inline:12px;bottom:calc(82px + env(safe-area-inset-bottom));max-width:440px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:12px 14px;box-shadow:0 14px 40px #0004;animation:barin .45s var(--ease) both}
+.savebar b{flex:1 1 150px;font-size:14px}
+@keyframes barin{from{opacity:0;transform:translateY(40px) scale(.94)}}
+body:has(.savebar) main{padding-bottom:200px}
+@media(min-width:600px){
+ main .btn.big:not(.authcard .btn){display:flex;width:320px;max-width:100%;margin-inline:auto;align-self:center}
+ .quizcard{max-width:440px}
+}
+@media(min-width:900px){
+ .savebar{bottom:24px;inset-inline-start:272px}
+ .cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),440px))}
+ .page-actions{justify-content:flex-start}
+ main .page-actions.stack .btn.big{flex:0 0 320px;width:320px;margin:0}
+ main input[aria-label]:not([type=checkbox]){max-width:440px}
+}
 </style>
 </head>
 <body>
@@ -480,6 +498,7 @@ const score=(quiz,p)=>quiz.questions.filter((q,i)=>!isEssay(q)&&p.answers[i]===q
 const isDone=(q,p,i)=>isEssay(q)?Boolean(p.seen[i]):p.answers[i]!==undefined;
 const answered=(quiz,p)=>quiz.questions.filter((q,i)=>isDone(q,p,i)).length;
 const letter=i=>String.fromCharCode(65+i);
+const fits=(quiz,p)=>p.orders.length===quiz.questions.length&&quiz.questions.every((q,i)=>p.orders[i].length===(isEssay(q)?0:q.options.length));
 const mmss=s=>{s=s||0;const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60,two=n=>String(n).padStart(2,"0");return (h?h+":":"")+two(m)+":"+two(x)};
 const DEFAULTS={confirm:false,shuffle:true,auto:false,timer:true};
 const settings=()=>({...DEFAULTS,...(doc&&doc.settings)});
@@ -556,8 +575,31 @@ function copyNow(text){
   const box=el("textarea",{class:"offscreen"});box.value=text;document.body.append(box);box.select();
   let done=false;try{done=document.execCommand("copy")}catch(e){}
   box.remove();
-  if(!done&&navigator.clipboard){navigator.clipboard.writeText(text).catch(()=>prompt(t("انسخ من هنا","Copy from here"),text));done=true}
+  if(!done&&navigator.clipboard){navigator.clipboard.writeText(text).catch(()=>{const area=el("textarea",{class:"code",readonly:true});area.value=text;sheet(close=>[el("h3",{},t("انسخ من هنا","Copy from here")),area,btn(t("تمام","OK"),close,"btn big")]);area.select()});done=true}
   return done;
+}
+
+/* ===== تغييرات لسه متحفظتش ===== */
+let pending=null,draft={};
+function syncBar(){
+  let bar=document.querySelector(".savebar");
+  if(!pending){if(bar)bar.remove();return}
+  if(!bar){bar=el("div",{class:"savebar",role:"region"});document.body.append(bar)}
+  const p=pending;
+  bar.replaceChildren(el("b",{},t("✏️ عندك تغييرات متحفظتش","✏️ You have unsaved changes")),
+    btn(t("تجاهل","Discard"),()=>{dropPending();p.after()},"btn sec small"),
+    btn(t("حفظ","Save"),async()=>{if(await p.save())p.after()},"btn small"));
+}
+function dropPending(){const p=pending;pending=null;if(p)p.discard();syncBar()}
+/* أي خروج من صفحة فيها تغييرات بيسأل الأول */
+function guard(go){
+  const p=pending;
+  if(!p)return go();
+  sheet(close=>[el("h3",{},t("نحفظ التغييرات؟","Save your changes?")),
+    el("p",{class:"mute"},t("غيّرت حاجات ولسه متحفظتش.","You changed things that are not saved yet.")),
+    btn(t("حفظ","Save"),async()=>{close();if(await p.save())go()},"btn big"),
+    btn(t("تجاهل التغييرات","Discard changes"),()=>{close();dropPending();go()},"btn red big"),
+    btn(t("ارجع","Back"),close,"btn sec big")]);
 }
 
 /* ===== إطار الصفحة ===== */
@@ -577,26 +619,29 @@ function chrome(){
   const nav=document.getElementById("nav");nav.hidden=view!==""||!me;
   const extra=me&&doc?mySubjects().filter(x=>!archived().includes(x.id)):[];
   nav.replaceChildren(el("div",{class:"navx brand",onclick:goHome},t("🎓 كويز المذاكرة","🎓 Study Quiz")),...[["home","book",t("موادي","Subjects"),goHome],["browse","people",t("المشاركات","Shared"),browsePage],["add","plus",t("كويز جديد","New quiz"),()=>addPage()],["account","user",t("حسابي","Account"),accountPage]].map(([id,ic,name,fn])=>
-    btn([el("i",{},icon(ic)),name],fn,null,{"aria-selected":String(tab===id)})),
-    el("p",{class:"navx"},t("موادك","Your classes")),...extra.map(x=>btn([el("i",{style:"background:"+colorOf(x.id)}),el("span",{dir:"auto"},x.name)],()=>subjectPage(x.id),"navx")));
+    btn([el("i",{},icon(ic)),name],id==="home"?goHome:()=>guard(fn),null,{"aria-selected":String(tab===id)})),
+    el("p",{class:"navx"},t("موادك","Your classes")),...extra.map(x=>btn([el("i",{style:"background:"+colorOf(x.id)}),el("span",{dir:"auto"},x.name)],()=>guard(()=>subjectPage(x.id)),"navx")));
 }
 function switchLang(){lang=lang==="ar"?"en":"ar";store.set("sq.lang",lang);seen="";current()}
 document.getElementById("lang").onclick=switchLang;
-/* ريلود للصفحة كلها ويفتح على الهوم */
-async function goHome(){
-  if(locks)return;
-  lock(t("بيحدّث…","Reloading…"));
+/* ريلود بخط تحميل فوق من غير ما يقفل الشاشة */
+const topLine=()=>{const n=el("div",{class:"topline",role:"progressbar","aria-label":t("بيحدّث","Reloading")});document.body.append(n);return n};
+let leaving=false;
+const goHome=()=>{if(!locks&&!leaving)guard(async()=>{
+  /* من أي صفحة تانية بينقلك على موادي بس، ولو إنت عليها أصلاً يبقى ريلود */
+  if(me&&seen!=="home")return home();
+  leaving=true;topLine();
   await quietSave;
   keepCache();keepDirty();route("home");
   try{sessionStorage.setItem("sq.reloading","1")}catch(e){}
   location.reload();
-}
+})};
 logo.onclick=goHome;
 document.querySelector("#bar h1").onclick=goHome;
 function paint(){
   const r=document.documentElement;
-  r.dataset.theme=store.get("sq.theme")||"green";
-  if(store.get("sq.dark")==="1")r.dataset.dark="1";else delete r.dataset.dark;
+  r.dataset.theme=draft.theme||store.get("sq.theme")||"green";
+  if((draft.dark!==undefined?draft.dark:store.get("sq.dark")==="1"))r.dataset.dark="1";else delete r.dataset.dark;
   document.querySelector('meta[name=theme-color]').content=getComputedStyle(r).getPropertyValue("--card").trim();
 }
 function show(key,redo,kind,...nodes){
@@ -612,7 +657,7 @@ const loading=()=>el("div",{role:"status","aria-label":t("بحمّل","Loading")
 
 /* ===== الدخول ===== */
 function signOut(){
-  token=null;me=null;doc=null;ticking=null;for(const k of ["sq.token",CACHE,"sq.dirty","sq.browse","sq.last"])store.set(k,null);
+  token=null;me=null;doc=null;ticking=null;pending=null;draft={};syncBar();lang=store.get("sq.lang")==="en"?"en":"ar";paint();for(const k of ["sq.token",CACHE,"sq.dirty","sq.browse","sq.last"])store.set(k,null);
   dirty.clear();db={quizzes:{},progress:{}};adminData=null;try{sessionStorage.removeItem("sq.route")}catch(e){}seen="";closeSheet();landing();
 }
 function passField(autocomplete,placeholder){
@@ -675,8 +720,10 @@ function loginPage(isNew,keep){
   fetch(API,{mode:"no-cors"}).catch(()=>{}); /* يصحّي السيرفر وإنت بتكتب */
   show("login",()=>loginPage(fresh,{phone:phone.value,name:name.value}),"auth",
     el("div",{class:"hero"},btn(t("→ الرئيسية","← Home"),landing,"pillbtn"),el("div",{class:"mark"},icon("cap")),el("h1",{},t("كويز المذاكرة","Study Quiz")),el("p",{},t("ذاكر، امتحن نفسك، واعرف غلطاتك","Study, test, learn from mistakes"))),
-    el("div",{class:"authcard"},seg,el("form",{onsubmit:async e=>{
-      e.preventDefault();go.disabled=true;go.classList.add("busy");msg.className="";msg.textContent="";
+    el("div",{class:"authcard"},seg,el("form",{novalidate:true,onsubmit:async e=>{
+      e.preventDefault();
+      const missing=!phone.value.trim()?t("اكتب رقم التليفون","Enter your phone number"):fresh&&!name.value.trim()?t("اكتب اسمك","Enter your name"):!pass.input.value?t("اكتب الباسورد","Enter your password"):"";
+      if(missing){msg.className="warn";msg.textContent=missing;return}go.disabled=true;go.classList.add("busy");msg.className="";msg.textContent="";
       const label=el("span",{},fresh?t("بنعمل الحساب…","Creating account…"):t("بيسجل دخولك…","Signing in…"));go.replaceChildren(el("i",{class:"spin1"}),label);
       const slow=setTimeout(()=>label.textContent=t("بنجهز موادك…","Preparing your classes…"),2000);
       try{
@@ -692,9 +739,9 @@ async function boot(){
   if(!token)return landing();
   const cached=json(CACHE,null);
   if(cached){apply(cached);resume()}else show("load",boot,"",loading());
-  const unlock=reloading?lock(t("بيحدّث…","Reloading…")):null;
-  const ok=await refresh();
-  if(unlock){unlock();if(ok)fx("ok",t("اتحدث","Updated"))}
+  const line=reloading?topLine():null;
+  await refresh();
+  if(line)line.remove();
 }
 let refreshing=null;
 function refresh(){
@@ -865,7 +912,7 @@ function quizMenu(quiz){
     own&&btn(t("📝 تعديل الأسئلة","📝 Edit questions"),()=>{
       const area=el("textarea",{class:"code"}),msg=el("div",{role:"alert"});area.value=code();
       sheet(done=>[el("h3",{},t("تعديل الأسئلة","Edit questions")),area,msg,btn(t("حفظ","Save"),async()=>{
-        try{db.quizzes[quiz.id]=await call("saveQuiz",{id:quiz.id,sid:quiz.sid,...parseQuiz(area.value)});delete db.progress[quiz.id];done();subjectPage(quiz.sid)}catch(e){msg.className="warn";msg.textContent=e.message}
+        try{db.quizzes[quiz.id]=await call("saveQuiz",{id:quiz.id,sid:quiz.sid,...parseQuiz(area.value)});delete db.progress[quiz.id];put(quiz.id+":study",null);put(quiz.id+":exam",null);done();subjectPage(quiz.sid)}catch(e){msg.className="warn";msg.textContent=e.message}
       },"btn big")]);
     },"btn sec big"),
     own?btn(t("🗑️ مسح الكويز","🗑️ Delete quiz"),async()=>{
@@ -888,7 +935,7 @@ function quizCard(quiz){
       el("div",{class:"meter"},el("i",{style:"width:"+(done/total*100)+"%"})),el("span",{class:"go"},label));
   });
   const kind=essays?(essays===total?t("مقالي","Essay"):t("اختياري + مقالي","MCQ + essay")):t("اختياري","MCQ");
-  return el("section",{class:"card"},
+  return el("section",{class:"card quizcard"},
     el("div",{class:"row",style:"flex-wrap:nowrap;align-items:flex-start"},el("div",{class:"grow"},el("h3",{dir:"auto"},quiz.title),
       el("div",{class:"row",style:"gap:6px;margin-top:4px"},el("span",{class:"tag"},total+" "+t("سؤال","Q")),el("span",{class:"tag blue"},kind),quiz.author&&!own&&el("span",{class:"tag amb",dir:"auto"},"👤 "+quiz.author),own&&quiz.public&&el("span",{class:"tag"},t("🌍 منشور","🌍 Public")))),
       btn(icon("more"),()=>quizMenu(quiz),"iconbtn",{"aria-label":t("خيارات","Options")})),
@@ -1075,16 +1122,37 @@ function parseQuiz(raw){
 }
 
 /* ===== حسابي والإعدادات والأدمن ===== */
-function setSetting(key,value){doc.settings={...settings(),[key]:value};saveDoc()}
+const PREFS=["confirm","shuffle","auto","timer"];
+const savedValue=k=>k==="theme"?store.get("sq.theme")||"green":k==="dark"?store.get("sq.dark")==="1":k==="lang"?(store.get("sq.lang")==="en"?"en":"ar"):settings()[k];
+function discardDraft(){draft={};lang=savedValue("lang");paint();chrome()}
+async function saveDraft(){
+  if(PREFS.some(k=>k in draft)){
+    const before=doc.settings,next={...settings()};
+    for(const k of PREFS)if(k in draft)next[k]=draft[k];
+    doc.settings=next;
+    if(!await saveDoc()){doc.settings=before;keepCache();return false}
+  }
+  if("theme" in draft)store.set("sq.theme",draft.theme);
+  if("dark" in draft)store.set("sq.dark",draft.dark?"1":null);
+  if("lang" in draft)store.set("sq.lang",draft.lang);
+  draft={};pending=null;syncBar();fx("ok",t("الإعدادات اتحفظت","Settings saved"));
+  return true;
+}
+function change(key,value,redraw){
+  if(value===savedValue(key))delete draft[key];else draft[key]=value;
+  if(key==="lang")lang=value;
+  pending=Object.keys(draft).length?{save:saveDraft,discard:discardDraft,after:()=>accountPage()}:null;
+  paint();if(redraw)accountPage();syncBar();
+}
 function accountPage(){
   tab="account";route("account");
-  const s=settings();
+  const s={...settings(),...draft};
   const old=passField("current-password"),next=passField("new-password");
   const admin=el("div",{});
   const toggle=(key,title,about)=>el("label",{class:"switch"},el("span",{class:"grow"},el("b",{},title),el("span",{class:"mute"},about)),
-    el("input",{type:"checkbox",role:"switch",checked:s[key],onchange:e=>setSetting(key,e.target.checked)}));
-  const way=(value,em,title,about)=>btn([el("span",{class:"em"},em),el("span",{},el("b",{},title),el("br"),el("span",{class:"mute"},about))],()=>{setSetting("confirm",value);accountPage()},null,{"aria-pressed":String(s.confirm===value)});
-  const look=(key,value)=>{store.set(key,value);paint();accountPage()};
+    el("input",{type:"checkbox",role:"switch",checked:s[key],onchange:e=>change(key,e.target.checked)}));
+  const way=(value,em,title,about)=>btn([el("span",{class:"em"},em),el("span",{},el("b",{},title),el("br"),el("span",{class:"mute"},about))],()=>change("confirm",value,true),null,{"aria-pressed":String(s.confirm===value)});
+  const look=(key,value)=>change(key,value,true);
   const colors={green:["#1f8a5b",t("أخضر","Green")],blue:["#2563c9",t("أزرق","Blue")],purple:["#7048c8",t("بنفسجي","Purple")],rose:["#c43d6b",t("روز","Rose")]};
   show("account",accountPage,"",el("div",{class:"cols"},el("div",{},
     el("section",{class:"card prof"},el("span",{class:"av"},me.name.charAt(0).toUpperCase()),el("div",{class:"grow"},el("h2",{dir:"auto"},me.name),el("p",{dir:"ltr",class:"mute",style:"text-align:start"},me.phone))),
@@ -1097,7 +1165,7 @@ function accountPage(){
       toggle("shuffle",t("لخبطة ترتيب الاختيارات","Shuffle options"),t("بتتطبق على المحاولات الجديدة","Applies to new attempts")),
       toggle("auto",t("انتقال تلقائي في الامتحان","Auto-advance in exams"),t("يروح للسؤال اللي بعده بعد ما تختار","Go to the next question after picking")),
       toggle("timer",t("إظهار الوقت","Show timer"),t("عداد الوقت فوق الأسئلة","Elapsed time above questions")),
-      el("div",{class:"item"},el("div",{class:"grow"},el("b",{},t("اللغة","Language"))),btn(lang==="ar"?"English":"عربي",switchLang,"btn sec small"))),
+      el("div",{class:"item"},el("div",{class:"grow"},el("b",{},t("اللغة","Language"))),btn(lang==="ar"?"English":"عربي",()=>change("lang",lang==="ar"?"en":"ar",true),"btn sec small"))),
     el("section",{class:"card"},el("details",{},el("summary",{},t("🔑 تغيير الباسورد","🔑 Change password")),
       me.role==="admin"&&el("p",{class:"note hintbox"},t("خلي الباسورد غير رقم تليفونك، عشان أي حد عارف رقمك ميدخلش كأدمن.","Use a password other than your phone number, so people who know it cannot sign in as admin.")),
       el("div",{class:"stack"},el("label",{},t("الباسورد الحالي","Current password"),old.node),el("label",{},t("الباسورد الجديد","New password"),next.node),
@@ -1108,14 +1176,14 @@ function accountPage(){
     )),
     admin,
     el("section",{class:"card"},el("h3",{},t("🎨 الشكل","🎨 Appearance")),
-      el("div",{class:"swatches"},Object.entries(colors).map(([k,[c,n]])=>el("button",{type:"button",style:"background:"+c,"aria-label":n,title:n,"aria-pressed":String((store.get("sq.theme")||"green")===k),onclick:()=>look("sq.theme",k)}))),
+      el("div",{class:"swatches"},Object.entries(colors).map(([k,[c,n]])=>el("button",{type:"button",style:"background:"+c,"aria-label":n,title:n,"aria-pressed":String((draft.theme||savedValue("theme"))===k),onclick:()=>look("theme",k)}))),
       el("label",{class:"switch"},el("span",{class:"grow"},el("b",{},t("الوضع الليلي","Dark mode")),el("span",{class:"mute"},t("أريح للعين بالليل","Easier on the eyes at night"))),
-        el("input",{type:"checkbox",role:"switch",checked:store.get("sq.dark")==="1",onchange:e=>look("sq.dark",e.target.checked?"1":null)}))),
-    btn(t("تسجيل خروج","Sign out"),async()=>{
+        el("input",{type:"checkbox",role:"switch",checked:draft.dark!==undefined?draft.dark:savedValue("dark"),onchange:e=>look("dark",e.target.checked)}))),
+    btn(t("تسجيل خروج","Sign out"),()=>guard(async()=>{
       if(!await ask(t("تسجل خروج؟","Sign out?"),t("خروج","Sign out"),true))return;
       const unlock=lock(t(...WAITS.logout));
       await flush();try{await call("logout")}catch(e){}unlock();signOut();
-    },"btn red big"),
+    }),"btn red big"),
     el("div",{style:"height:12px"}));
   if(me.role==="admin")adminPanel(admin);
 }
@@ -1131,7 +1199,7 @@ function drawAdmin(box,data){
   box.replaceChildren(
     el("section",{class:"card"},el("h3",{},t("🛡️ المستخدمين","🛡️ Users")+" ("+data.users.length+")"),data.users.map(u=>el("div",{class:"item"},
       el("div",{class:"grow"},el("b",{dir:"auto"},u.name),el("span",{dir:"ltr",class:"mute"},u.phone+" · "+u.quizzes+" quiz")),
-      btn(t("افتح","Open"),()=>userPage(u.id),"btn sec small")))),
+      btn(t("افتح","Open"),()=>guard(()=>userPage(u.id)),"btn sec small")))),
     el("section",{class:"card"},el("h3",{},t("📚 كل المواد (للأدمن بس)","📚 All subjects (admin only)")),data.subjects.map(s=>el("div",{class:"item"},el("div",{class:"grow"},el("b",{dir:"auto"},s.name)),el("div",{class:"row"},
       btn(t("تعديل الاسم","Rename"),async()=>{const v=await askText(t("اسم المادة","Subject name"),s.name);if(v)act("editSubject",{id:s.id,name:v},()=>{const mine=subjects.find(x=>x.id===s.id);if(mine)mine.name=v;adminPanel(box)})},"btn sec small"),
       btn(t("مسح","Delete"),async()=>{if(await ask(t("تمسح المادة من الموقع؟","Delete this subject?"),t("امسح","Delete"),true))act("deleteSubject",s.id,()=>{subjects=subjects.filter(x=>x.id!==s.id);adminPanel(box)})},"btn red small"))))));
@@ -1146,14 +1214,23 @@ async function userPage(id){
   const run=async(action,arg,after)=>{try{const r=await call(action,arg);adminData=null;after(r)}catch(e){fault(e)}};
   const openQuiz=async qid=>{try{const r=await call("getQuiz",qid);if(r.subject&&!subjects.some(x=>x.id===r.subject.id))subjects.push(r.subject);publicQuiz(r.quiz)}catch(e){fault(e)}};
   const box=(title,rows)=>el("section",{class:"card"},el("h3",{},title),rows.length?rows:el("p",{class:"mute"},t("مفيش","None")));
-  show("u"+id,()=>userPage(id),"",titleBar(u.name,u.phone,accountPage),
+  const saveUser=async()=>{
+    try{await call("editUser",{id,name:name.value,phone:phone.value})}catch(e){fault(e);return false}
+    adminData=null;pending=null;syncBar();
+    if(id===me.id){me.name=name.value.trim();keepCache()}
+    fx("ok",t("اتحفظ","Saved"));return true;
+  };
+  name.oninput=phone.oninput=()=>{
+    pending=name.value!==u.name||phone.value!==u.phone?{save:saveUser,after:()=>userPage(id),discard:()=>{name.value=u.name;phone.value=u.phone}}:null;
+    syncBar();
+  };
+  show("u"+id,()=>userPage(id),"",titleBar(u.name,u.phone,()=>guard(accountPage)),
     el("section",{class:"card stack"},el("label",{},t("الاسم","Name"),name),el("label",{},t("رقم التليفون","Phone"),phone),
-      btn(t("حفظ","Save"),()=>run("editUser",{id,name:name.value,phone:phone.value},()=>{if(id===me.id){me.name=name.value.trim();keepCache()}userPage(id);fx("ok",t("اتحفظ","Saved"))}),"btn big"),
       u.role!=="admin"&&el("div",{class:"row"},
         btn(t("باسورد جديد","Reset password"),()=>run("resetPassword",id,p=>tell(t("ابعتله الباسورد ده","Send them this password"),p)),"btn sec small"),
-        btn(t("مسح الحساب","Delete account"),async()=>{if(await ask(t("تمسح الحساب وكل كويزاته؟","Delete account and quizzes?"),t("امسح","Delete"),true))run("deleteUser",id,accountPage)},"btn red small"))),
+        btn(t("مسح الحساب","Delete account"),async()=>{if(await ask(t("تمسح الحساب وكل كويزاته؟","Delete account and quizzes?"),t("امسح","Delete"),true))run("deleteUser",id,()=>{pending=null;syncBar();accountPage()})},"btn red small"))),
     box(t("المواد","Classes"),u.subjects.map(x=>el("div",{class:"item"},el("b",{dir:"auto"},x.icon+" "+x.name)))),
-    box(t("الكويزات","Quizzes"),u.quizzes.map(q=>el("div",{class:"item"},el("b",{class:"grow",dir:"auto"},q.title+" ("+q.count+")"),btn(t("افتح","Open"),()=>openQuiz(q.id),"btn sec small")))),
+    box(t("الكويزات","Quizzes"),u.quizzes.map(q=>el("div",{class:"item"},el("b",{class:"grow",dir:"auto"},q.title+" ("+q.count+")"),btn(t("افتح","Open"),()=>guard(()=>openQuiz(q.id)),"btn sec small")))),
     box(t("آخر النتايج","Recent results"),u.results.map(r=>el("div",{class:"item"},el("span",{class:"grow",dir:"auto"},r.quiz+" · "+r.mode),el("b",{dir:"ltr"},r.score+"/"+r.total)))));
 }
 
@@ -1180,7 +1257,7 @@ function newAttempt(quiz){
 }
 async function start(quiz,mode,fresh){
   let p=prog(quiz.id,mode);
-  if(p&&p.orders.length!==quiz.questions.length){p=null}
+  if(p&&!fits(quiz,p))p=null;
   if(fresh||!p){
     if(p&&!p.done&&answered(quiz,p)&&!await ask(t("هتمسح المحاولة الحالية وتبدأ من الأول. متأكد؟","This erases the current attempt. Continue?"),t("ابدأ من الأول","Restart"),true))return;
     p=newAttempt(quiz);(db.progress[quiz.id]=db.progress[quiz.id]||{})[mode]=p;saveProg(quiz,mode);
@@ -1303,7 +1380,7 @@ function practise(quiz,questions){
 
 /* كل الغلطات والمتعلّم للمراجعة في المادة (الامتحان بيتحسب بعد التسليم بس) */
 const mistakes=sid=>inSubject(sid).flatMap(quiz=>{
-  const tries=["study","exam"].map(m=>[m,prog(quiz.id,m)]).filter(([m,p])=>p&&p.orders.length===quiz.questions.length&&(m==="study"||p.done));
+  const tries=["study","exam"].map(m=>[m,prog(quiz.id,m)]).filter(([m,p])=>p&&fits(quiz,p)&&(m==="study"||p.done));
   return quiz.questions.filter((q,i)=>tries.some(([,p])=>(p.flag&&p.flag[i])||(!isEssay(q)&&p.answers[i]!==undefined&&p.answers[i]!==q.correct)));
 });
 
