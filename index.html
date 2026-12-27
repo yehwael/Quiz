@@ -35,7 +35,6 @@ main{max-width:640px;margin:0 auto;padding:16px 16px 110px}
 
 .appbar{position:sticky;top:0;z-index:30;background:var(--card)fffee;backdrop-filter:blur(8px);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top))}
 .logo{width:44px;height:44px;border:0;border-radius:14px;background:linear-gradient(135deg,var(--g),var(--gd));color:#fff;display:grid;place-items:center;padding:0;flex:none;box-shadow:0 4px 12px #1f8a5b40}
-.logo.spin svg{animation:spin .8s linear infinite}
 .appbar h1{font-size:16.5px;margin:0;line-height:1.4;flex:1;min-width:0}
 .appbar h1 small{display:block;font-weight:400;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sync{font-size:11.5px;color:var(--mut);white-space:nowrap}
@@ -345,6 +344,24 @@ body:has(.savebar) main{padding-bottom:200px}
  main .page-actions.stack .btn.big{flex:0 0 320px;width:320px;margin:0}
  main input[aria-label]:not([type=checkbox]){max-width:440px}
 }
+/* كل حاجة بتظهر بنعومة وبتختفي بنعومة */
+.veil,.topline{animation:fade .25s both}
+.scrim.out,.veil.out,.topline.out{animation:gone .25s ease forwards;pointer-events:none}
+.scrim.out .sheet{animation:sink .25s ease forwards}
+.savebar.out{animation:barout .3s ease forwards;pointer-events:none}
+@keyframes gone{to{opacity:0}}
+@keyframes sink{to{transform:translateY(40px);opacity:0}}
+@keyframes barout{to{opacity:0;transform:translateY(40px) scale(.94)}}
+/* الكمبيوتر: المحتوى في النص، والكروت متساوية وجنب بعض */
+@media(min-width:900px){
+ body:not(.auth):not(.quiz):not(.land) main{max-width:1180px}
+ .cards{grid-template-columns:repeat(auto-fill,minmax(310px,1fr));align-items:stretch}
+ .quizcard{display:flex;flex-direction:column;max-width:none}
+ .quizcard .modes{margin-top:auto;padding-top:14px}
+ main>.quizcard{max-width:480px;margin-inline:auto}
+ main .page-actions.stack .btn.big{flex:0 0 auto;width:auto;min-width:230px;min-height:44px;font-size:14.5px}
+ .page-actions{justify-content:center;margin-top:8px}
+}
 </style>
 </head>
 <body>
@@ -354,6 +371,8 @@ body:has(.savebar) main{padding-bottom:200px}
 <script>
 "use strict";
 /* ===== المتصفح واللغة ===== */
+/* يشيل العنصر بعد ما حركة الاختفاء تخلص */
+const vanish=n=>{n.classList.add("out");setTimeout(()=>n.remove(),300)};
 const store={
   mem:{},
   get(k){try{return localStorage.getItem(k)}catch(e){return this.mem[k]||null}},
@@ -386,7 +405,7 @@ function lock(label){
     document.body.append(veil);
   }
   let done=false;
-  return ()=>{if(done)return;done=true;if(!--locks)veil.remove()};
+  return ()=>{if(done)return;done=true;if(!--locks)vanish(veil)};
 }
 window.addEventListener("keydown",e=>{if(locks){e.preventDefault();e.stopImmediatePropagation()}},true);
 /* الطلبات اللي المستخدم بيستناها. الحفظ التلقائي للحل والتحديث في الخلفية مش منها */
@@ -527,7 +546,7 @@ function sheet(build,onClose){
   const box=el("div",{class:"sheet",role:"dialog","aria-modal":"true"});
   const scrim=el("div",{class:"scrim"},box);
   let open=true;
-  const close=()=>{if(!open)return;open=false;scrim.remove();closeSheet=()=>{};if(onClose)onClose()};
+  const close=()=>{if(!open)return;open=false;vanish(scrim);closeSheet=()=>{};if(onClose)onClose()};
   scrim.onclick=e=>{if(e.target===scrim)close()};
   box.append(...[build(close)].flat(Infinity).filter(Boolean));
   document.body.append(scrim);closeSheet=close;typeset(box);
@@ -581,10 +600,16 @@ function copyNow(text){
 
 /* ===== تغييرات لسه متحفظتش ===== */
 let pending=null,draft={};
+let barTimer=null;
 function syncBar(){
   let bar=document.querySelector(".savebar");
-  if(!pending){if(bar)bar.remove();return}
+  if(!pending){
+    if(bar&&!bar.classList.contains("out")){bar.classList.add("out");barTimer=setTimeout(()=>bar.remove(),300)}
+    return;
+  }
+  clearTimeout(barTimer);
   if(!bar){bar=el("div",{class:"savebar",role:"region"});document.body.append(bar)}
+  bar.classList.remove("out");
   const p=pending;
   bar.replaceChildren(el("b",{},t("✏️ عندك تغييرات متحفظتش","✏️ You have unsaved changes")),
     btn(t("تجاهل","Discard"),()=>{dropPending();p.after()},"btn sec small"),
@@ -633,7 +658,6 @@ const goHome=()=>{if(!locks&&!leaving)guard(async()=>{
   leaving=true;topLine();
   await quietSave;
   keepCache();keepDirty();route("home");
-  try{sessionStorage.setItem("sq.reloading","1")}catch(e){}
   location.reload();
 })};
 logo.onclick=goHome;
@@ -734,19 +758,15 @@ function loginPage(isNew,keep){
     }},fold,el("label",{},t("رقم التليفون","Phone number"),el("div",{class:"field"},icon("phone"),phone)),el("label",{},t("الباسورد","Password"),pass.node),msg,go)));
 }
 async function boot(){
-  let reloading=false;
-  try{reloading=sessionStorage.getItem("sq.reloading")==="1";sessionStorage.removeItem("sq.reloading")}catch(e){}
   if(!token)return landing();
   const cached=json(CACHE,null);
   if(cached){apply(cached);resume()}else show("load",boot,"",loading());
-  const line=reloading?topLine():null;
   await refresh();
-  if(line)line.remove();
 }
 let refreshing=null;
 function refresh(){
   return refreshing||(refreshing=(async()=>{
-    logo.classList.add("spin");
+    const line=topLine();
     const used=token;
     try{
       for(let n=0;n<3&&token;n++){
@@ -756,14 +776,14 @@ function refresh(){
         const first=!me,was=store.get(CACHE);
         apply(d);keepCache();
         if(first)home();
-        else if(was!==store.get(CACHE)&&view===""&&tab==="home"&&!document.querySelector(".scrim"))current();
+        else if(was!==store.get(CACHE)&&view===""&&tab==="home"&&!document.querySelector(".scrim:not(.out)"))current();
         return true;
       }
     }catch(e){
       if(e.code==="auth"){if(used===token)signOut()}
       else if(!me)show("fail",boot,"",el("div",{class:"stack"},el("div",{class:"warn"},e.message),btn(t("حاول تاني","Retry"),boot,"btn big")));
       else setSync("err");
-    }finally{logo.classList.remove("spin");refreshing=null}
+    }finally{vanish(line);refreshing=null}
     return false;
   })());
 }
@@ -932,7 +952,7 @@ function quizCard(quiz){
     if(p&&p.done){label=mcqCount(quiz)?t("النتيجة ","Score ")+score(quiz,p)+"/"+mcqCount(quiz):t("خلصته ✓","Finished ✓");done=total}
     else if(p){done=answered(quiz,p);label=t("كمّل ","Continue ")+done+"/"+total}
     return el("button",{type:"button",class:"mode",onclick:()=>start(quiz,mode)},el("span",{class:"em"},em),el("b",{},name),el("small",{},about),
-      el("div",{class:"meter"},el("i",{style:"width:"+(done/total*100)+"%"})),el("span",{class:"go"},label));
+      el("div",{class:"meter",style:p?"":"visibility:hidden"},el("i",{style:"width:"+(done/total*100)+"%"})),el("span",{class:"go"},label));
   });
   const kind=essays?(essays===total?t("مقالي","Essay"):t("اختياري + مقالي","MCQ + essay")):t("اختياري","MCQ");
   return el("section",{class:"card quizcard"},
@@ -1419,7 +1439,7 @@ function results(quiz,mode){
       !wrong.length&&!essays.length?empty("🌟",t("مفيش حاجة تتراجع.","Nothing to review.")):null)));
 }
 document.addEventListener("keydown",e=>{
-  if(view!=="quiz"||e.ctrlKey||e.metaKey||e.altKey||document.querySelector(".scrim"))return;
+  if(view!=="quiz"||e.ctrlKey||e.metaKey||e.altKey||document.querySelector(".scrim:not(.out)"))return;
   const opts=app.querySelectorAll(".opt"),n="12345678".indexOf(e.key),press=s=>{const b=app.querySelector(s);if(b)b.click()};
   if(n>=0&&opts[n])opts[n].click();
   else if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
