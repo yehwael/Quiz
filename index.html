@@ -3,44 +3,1202 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#1f8a5b">
 <title>كويز المذاكرة</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
+<script>try{const r=document.documentElement;r.dataset.theme=localStorage.getItem("sq.theme")||"green";if(localStorage.getItem("sq.dark")==="1")r.dataset.dark="1"}catch(e){}</script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css" media="print" onload="this.media='all'">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#f4f7f5}
-iframe{display:block;width:100%;height:100vh;height:100dvh;border:0;background:#f4f7f5}
-body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#14241c}
-.load{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;background:#f4f7f5;font-weight:700;transition:opacity .3s,visibility .3s}
-.load.out{opacity:0;visibility:hidden;pointer-events:none}
-.ring{position:relative;width:110px;height:110px;display:grid;place-items:center}
-.ring i{position:absolute;inset:0;border-radius:50%;border:4px solid transparent;border-top-color:#1f8a5b;animation:spin 1s linear infinite}
-.ring i+i{inset:8px;animation-direction:reverse}
-.ring img{width:64px;height:64px;border-radius:16px}
-.dots span{animation:blink 1.2s infinite}.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+:root{--g:#1f8a5b;--gd:#146c45;--light:#e6f5ec;--bg:#f4f7f5;--card:#fff;--ink:#14241c;--mut:#66776d;--bd:#e1e9e4;--red:#c4372f;--redbg:#fdecea;--amb:#8a6100;--ambbg:#fff3cc;--ambbd:#f0c53c;--blue:#2563c9;--bluebg:#e5eefc;--ok:#1f8a5b;--okbg:#e6f5ec;--oktext:#146c45;--gt:#146c45;--soft:#f0f9f3;--softbd:#c9e4d3;--track:#e8efeb;--glass:var(--glass);--sh:0 1px 2px #0f2a1a0d,0 6px 20px #0f2a1a0f;--ease:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light;scrollbar-width:none}
+::-webkit-scrollbar{width:0;height:0;display:none}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Cairo,"Segoe UI",Tahoma,Arial,sans-serif;font-size:15px;line-height:1.7;overflow-x:hidden}
+button{font:inherit;cursor:pointer;color:inherit;touch-action:manipulation;transition:transform .15s,background-color .2s,color .2s,border-color .2s,box-shadow .2s}
+button:active:not(:disabled){transform:scale(.97)}
+button:focus-visible,a:focus-visible,textarea:focus,input:focus,select:focus{outline:3px solid #1f8a5b55;outline-offset:1px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+h2{font-size:18px;margin:0;line-height:1.5}
+h3{font-size:15.5px;margin:0;line-height:1.5}
+main{max-width:640px;margin:0 auto;padding:16px 16px 110px}
+.mute{color:var(--mut);font-size:13px;margin:0}
+.grow{flex:1;min-width:0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.stack{display:flex;flex-direction:column;gap:12px}
+.center{text-align:center}
+
+.appbar{position:sticky;top:0;z-index:30;background:var(--card)fffee;backdrop-filter:blur(8px);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top))}
+.logo{width:44px;height:44px;border:0;border-radius:14px;background:linear-gradient(135deg,var(--g),var(--gd));color:#fff;display:grid;place-items:center;padding:0;flex:none;box-shadow:0 4px 12px #1f8a5b40}
+.logo.spin svg{animation:spin .8s linear infinite}
+.appbar h1{font-size:16.5px;margin:0;line-height:1.4;flex:1;min-width:0}
+.appbar h1 small{display:block;font-weight:400;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sync{font-size:11.5px;color:var(--mut);white-space:nowrap}
+.sync[data-s=err]{color:var(--red);font-weight:700}
+.pillbtn{border:1px solid var(--bd);background:var(--card);border-radius:99px;padding:3px 14px;font-weight:700;font-size:13px}
+
+.tabs{position:fixed;bottom:0;left:0;right:0;z-index:40;background:var(--card);border-top:1px solid var(--bd);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.tabs button{flex:1;max-width:150px;border:0;background:none;padding:2px;color:var(--mut);font-size:12px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:1px}
+.tabs button i{display:grid;place-items:center;width:54px;height:30px;border-radius:99px;font-style:normal}
+.tabs button[aria-selected=true]{color:var(--gt)}
+.tabs button[aria-selected=true] i{background:var(--light)}
+
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:var(--sh)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:8px 20px;border:1.5px solid var(--g);border-radius:14px;background:var(--g);color:#fff;font-weight:700;text-decoration:none}
+.btn:hover:not(:disabled){background:var(--gd)}
+.btn.sec{background:var(--card);color:var(--gt);border-color:var(--bd)}
+.btn.sec:hover:not(:disabled){background:var(--light)}
+.btn.red{background:var(--card);color:var(--red);border-color:#f0c4c1}
+.btn.red:hover:not(:disabled){background:var(--redbg)}
+.btn.fill-red{background:var(--red);border-color:var(--red)}
+.btn.big{width:100%;min-height:52px;font-size:16px}
+.btn.small{min-height:36px;padding:2px 14px;font-size:13px;border-radius:10px}
+.btn:disabled{opacity:.4;cursor:default}
+.iconbtn{width:42px;height:42px;flex:none;border:1px solid var(--bd);border-radius:12px;background:var(--card);display:grid;place-items:center;padding:0}
+.warn{background:var(--redbg);color:var(--red);padding:10px 14px;border-radius:12px;font-weight:600;font-size:14px}
+.tag{display:inline-block;border-radius:99px;padding:0 10px;font-size:12px;font-weight:700;background:var(--light);color:var(--gt)}
+.tag.amb{background:var(--ambbg);color:var(--amb)}
+.tag.blue{background:var(--bluebg);color:var(--blue)}
+
+label{display:block;font-weight:700;font-size:13.5px}
+input,select,textarea{display:block;width:100%;min-height:50px;padding:10px 14px;font:inherit;font-size:16px;border:1.5px solid var(--bd);border-radius:14px;background:var(--card);color:var(--ink);margin-top:4px}
+textarea{min-height:120px;resize:vertical}
+textarea.code{min-height:160px;direction:ltr;font:13px/1.5 Consolas,monospace}
+.field{position:relative;margin-top:4px}
+.field input{margin:0;padding-left:46px;padding-right:46px}
+.field>span>svg{position:absolute;top:14px;right:14px;color:var(--mut)}
+.field .eye{position:absolute;top:4px;left:4px;width:42px;height:42px;border:0;background:none;color:var(--mut);display:grid;place-items:center;padding:0;border-radius:10px}
+.field .eye[aria-pressed=true]{color:var(--g)}
+
+body.auth{background:linear-gradient(180deg,#1f8a5b 0,#146c45 300px,var(--bg) 300px) no-repeat,var(--bg)}
+body.auth main{max-width:440px;padding:calc(20px + env(safe-area-inset-top)) 18px 40px}
+.hero{color:#fff;text-align:center;position:relative;padding:8px 0 18px}
+.hero .mark{width:76px;height:76px;margin:0 auto 10px;border-radius:24px;background:#fff;color:var(--g);display:grid;place-items:center;box-shadow:0 10px 30px #0003;animation:float 3.5s ease-in-out infinite}
+.hero .mark svg{width:42px;height:42px}
+.hero h1{font-size:25px;margin:0;line-height:1.5}
+.hero p{margin:0;opacity:.9;font-size:14px}
+.hero .pillbtn{position:absolute;top:0;left:0;background:var(--card)fff22;border-color:#ffffff55;color:#fff}
+.authcard{background:var(--card);border-radius:24px;padding:18px;box-shadow:0 16px 40px #0f2a1a22}
+.seg{display:flex;background:var(--bg);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;background:none;border-radius:11px;min-height:42px;font-weight:700;color:var(--mut)}
+.seg button[aria-selected=true]{background:var(--card);color:var(--gt);box-shadow:0 2px 8px #0f2a1a1a}
+.authcard form{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+.feats{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:16px}
+.feats span{background:var(--card);border:1px solid var(--bd);border-radius:99px;padding:3px 12px;font-size:12.5px;font-weight:600;color:var(--mut)}
+
+.title{display:flex;align-items:center;gap:12px;margin:2px 0 14px}
+.title .grow h2{overflow-wrap:anywhere}
+.subjects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:560px){.subjects{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.subject{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:start;background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px;min-height:150px;box-shadow:var(--sh)}
+.subject .ico{width:46px;height:46px;border-radius:14px;background:var(--light);display:grid;place-items:center;font-size:24px}
+.subject b{line-height:1.45;overflow-wrap:anywhere}
+.subject .tag{margin-top:auto}
+.subject.add{align-items:center;justify-content:center;text-align:center;border:2px dashed #a9cdb8;background:transparent;box-shadow:none;color:var(--gt)}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;counter-reset:s}
+.steps li{display:flex;gap:12px;align-items:center;counter-increment:s}
+.steps li::before{content:counter(s);flex:none;width:32px;height:32px;border-radius:50%;background:var(--light);color:var(--gt);font-weight:800;display:grid;place-items:center}
+.stepnum{width:30px;height:30px;flex:none;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;font-weight:800}
+
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.mode{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:start;border:1.5px solid var(--bd);border-radius:16px;background:var(--card);padding:12px}
+.mode:hover{border-color:var(--g)}
+.mode .em{font-size:24px;line-height:1.2}
+.mode small{color:var(--mut);font-size:12px;line-height:1.5;min-height:36px}
+.mode .go{margin-top:auto;width:100%;text-align:center;border-radius:10px;background:var(--g);color:#fff;font-weight:700;font-size:13.5px;padding:4px}
+.meter{width:100%;height:6px;background:var(--track);border-radius:9px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--g);border-radius:9px;transition:width .4s var(--ease)}
+
+body.quiz main{padding-top:0;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+.qtop{position:sticky;top:0;z-index:20;background:var(--bg);margin:0 -16px 12px;padding:calc(10px + env(safe-area-inset-top)) 16px 8px;border-bottom:1px solid var(--bd)}
+.qtop .row{flex-wrap:nowrap}
+.qtop .info{flex:1;min-width:0;text-align:center;line-height:1.4}
+.qtop .info small{display:block;color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.exit{display:inline-flex;align-items:center;gap:4px;border:1px solid #f0c4c1;color:var(--red);background:var(--card);border-radius:12px;padding:0 12px;min-height:42px;font-weight:700;flex:none}
+.clock{min-width:64px;text-align:center;font-weight:700;direction:ltr;font-variant-numeric:tabular-nums;font-size:14px;flex:none}
+.qtop .meter{margin:8px 0}
+.strip{display:flex;gap:6px;overflow-x:auto;direction:ltr;padding:3px}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:8px;direction:ltr}
+.chip{position:relative;flex:0 0 38px;height:38px;padding:0;font-size:13px;font-weight:700;border:1.5px solid var(--bd);border-radius:11px;background:var(--card)}
+.chip.done{background:var(--blue);border-color:var(--blue);color:#fff}
+.chip.skip{background:#ffd84d;border-color:#e0b400;color:#4a3600}
+.chip.good{background:var(--ok);border-color:var(--ok);color:#fff}
+.chip.bad{background:var(--red);border-color:var(--red);color:#fff}
+.chip.cur{box-shadow:0 0 0 2.5px var(--ink)}
+.chip.flag::after{content:"";position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:#e8590c;border:2px solid #fff}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--mut);justify-content:center}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend i{width:12px;height:12px;border-radius:4px;border:1.5px solid var(--bd);background:var(--card)}
+.legend i.done{background:var(--blue);border-color:var(--blue)}.legend i.skip{background:#ffd84d;border-color:#e0b400}.legend i.flag{background:#e8590c;border-color:#e8590c;border-radius:50%}
+
+.q{font-size:17.5px;font-weight:700;margin:8px 0 16px;white-space:pre-line;overflow-wrap:anywhere}
+.opt{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;text-align:start;margin-bottom:10px;padding:10px 14px;border:2px solid var(--bd);border-radius:16px;background:var(--card);overflow-wrap:anywhere}
+.opt b{flex:0 0 32px;height:32px;border-radius:10px;background:var(--bg);color:var(--mut);display:grid;place-items:center;font-size:13px}
+.opt .grow{overflow-x:auto}
+.opt:disabled{cursor:default}
+.opt.sel{border-color:var(--blue);background:var(--bluebg)}.opt.sel b{background:var(--blue);color:#fff}
+.opt.good{background:var(--okbg);border-color:var(--ok)}.opt.good b{background:var(--ok);color:#fff}
+.opt.bad{background:var(--redbg);border-color:var(--red)}.opt.bad b{background:var(--red);color:#fff}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ans{border-radius:12px;padding:8px 14px;margin-bottom:8px}.ans.good{background:var(--okbg);color:var(--oktext)}.ans.bad{background:var(--redbg);color:var(--red)}
+.note{border-radius:12px;padding:10px 14px;margin-top:10px;white-space:pre-line;border:1px solid var(--softbd);background:var(--soft);animation:down .3s var(--ease);overflow-wrap:anywhere}
+.note.hintbox{background:var(--ambbg);border-color:var(--ambbd);color:var(--amb)}
+.okt{color:var(--ok);font-weight:800;margin-top:6px}.not{color:var(--red);font-weight:800;margin-top:6px}
+.qbar{position:fixed;bottom:0;left:0;right:0;z-index:25;background:var(--card);border-top:1px solid var(--bd);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.qbar>div{max-width:608px;margin:0 auto;display:flex;gap:10px}
+.qbar .btn{flex:1;min-height:50px}.qbar .btn.sec{flex:0 0 34%}
+
+.scrim{position:fixed;inset:0;z-index:80;background:#0b1a1280;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
+.sheet{width:100%;max-width:520px;max-height:88%;overflow-y:auto;background:var(--card);border-radius:24px 24px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;animation:up .3s var(--ease)}
+.sheet::before{content:"";width:42px;height:5px;border-radius:9px;background:var(--bd);align-self:center;flex:none}
+@media(min-width:600px){.scrim{align-items:center}.sheet{border-radius:24px}}
+
+.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd);flex-wrap:wrap}
+.item:last-child{border-bottom:0}
+.item .grow{flex:1 1 150px}
+.item b{display:block;overflow-wrap:anywhere}
+.switch{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--bd);font-weight:400}
+.switch:last-child{border-bottom:0}
+.switch b{display:block;font-size:14.5px}
+.switch input{appearance:none;-webkit-appearance:none;flex:none;width:50px;min-height:30px;height:30px;margin:0;padding:0;border:0;border-radius:99px;background:#c9d6ce;position:relative;cursor:pointer}
+.switch input::after{content:"";position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0003;transition:right .2s}
+.switch input:checked{background:var(--g)}.switch input:checked::after{right:23px}
+.pick{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.pick button{display:flex;gap:12px;align-items:center;text-align:start;border:2px solid var(--bd);border-radius:16px;background:var(--card);padding:10px 14px}
+.pick button[aria-pressed=true]{border-color:var(--g);background:var(--light)}
+.pick .em{font-size:22px}
+details summary{cursor:pointer;font-weight:700;min-height:32px}
+
+.ring{--p:0;width:150px;height:150px;margin:8px auto;border-radius:50%;background:conic-gradient(var(--g) calc(var(--p)*1%),var(--track) 0);display:grid;place-items:center}
+.ring>div{width:122px;height:122px;border-radius:50%;background:var(--card);display:grid;place-content:center}
+.score{font-size:30px;font-weight:800;direction:ltr}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.stat{border-radius:12px;background:var(--bg);padding:6px;text-align:center}
+.stat b{display:block;font-size:19px;line-height:1.5;direction:ltr}.stat span{font-size:11.5px;color:var(--mut)}
+
+pre{direction:ltr;text-align:left;background:var(--soft);border:1px solid var(--bd);border-radius:10px;padding:10px;overflow-x:auto;font:13px/1.6 Consolas,monospace;font-weight:400;white-space:pre}
+.katex{direction:ltr;unicode-bidi:isolate;white-space:nowrap}.katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0;margin:.5em 0}
+.skel{height:110px;border-radius:18px;background:var(--track);animation:pulse 1.1s ease-in-out infinite alternate;margin-bottom:12px}
+@keyframes pulse{to{opacity:.45}}
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.cls{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--bd);border-radius:12px;overflow:hidden;min-height:270px}
+.cls:hover{box-shadow:0 4px 16px #0002}
+.cls .top,.banner{border:0;color:#fff;text-align:start;padding:14px 16px;background-image:radial-gradient(circle at 90% 0,#fff4 0 60px,#0000 61px)}
+.cls .top{height:110px;width:100%}
+.cls .top b,.cls .top span{display:block;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cls .top b{font-size:19px}
+.cls .av{width:72px;height:72px;border-radius:50%;background:var(--card);border:3px solid var(--card);box-shadow:0 2px 8px #0003;display:grid;place-items:center;font-size:30px;margin:-36px 0 0;margin-inline-start:auto;margin-inline-end:14px}
+.cls .body{flex:1;padding:4px 16px 12px;font-size:13px}
+.cls .foot{display:flex;justify-content:flex-end;gap:6px;border-top:1px solid var(--bd);padding:6px 10px}
+.cls .foot button{border:0;background:none;width:42px;height:42px;border-radius:50%;font-size:19px}.cls .foot button:hover{background:var(--light)}
+.banner{border-radius:16px;min-height:140px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;margin-bottom:12px}
+.subjects,html .subjects{grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:16px}
+.offscreen{position:fixed;opacity:0;top:0;left:0;height:1px;min-height:0}
+@media(max-width:500px){.katex-display{font-size:.85em}}
+
+.enter{animation:down .3s var(--ease)}
+.shake{animation:shake .4s}
+.fx{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:90;pointer-events:none;background:var(--card);border:1px solid var(--bd);border-radius:20px;box-shadow:0 10px 30px #0003;padding:16px 22px;text-align:center;font-weight:700;min-width:150px;animation:pop .3s var(--ease)}
+.fx.out{animation:bye .25s ease-in forwards}
+.fx svg{display:block;margin:0 auto 6px;width:64px;height:64px;fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.draw{stroke-dasharray:200;stroke-dashoffset:200;animation:draw .6s .05s forwards}
+.page{animation:copy .6s .1s var(--ease) both}
+.lid{transform-origin:52px 20px;animation:lid 1s ease-in-out both}
+@keyframes pop{from{opacity:0;transform:translate(-50%,-50%) scale(.5)}}
+@keyframes bye{to{opacity:0;transform:translate(-50%,-50%) scale(.8)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes copy{to{transform:translate(12px,12px)}}
+@keyframes lid{0%,100%{transform:rotate(0)}25%,70%{transform:rotate(38deg)}}
+@keyframes down{from{opacity:0;transform:translateY(-10px)}}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@keyframes fade{from{opacity:0}}
 @keyframes spin{to{transform:rotate(360deg)}}
-@keyframes blink{50%{opacity:.2}}
+@keyframes float{50%{transform:translateY(-6px)}}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.draw{stroke-dashoffset:0}.fx{display:none}}
+
+html[dir=rtl] main [dir=auto]{text-align:right}
+html[data-dark] .chip.done,html[data-dark] .opt.sel b,html[data-dark] .opt.bad b,html[data-dark] .chip.bad{color:#101a2c}
+html[data-theme=blue]{--g:#2563c9;--gd:#1b4c9e;--gt:#1b4c9e;--light:#e6effc;--bg:#f4f6fa;--bd:#dfe6f0;--soft:#f0f5fd;--softbd:#cbdaf2;--track:#e7ecf4}
+html[data-theme=purple]{--g:#7048c8;--gd:#56359f;--gt:#56359f;--light:#efeafc;--bg:#f7f5fb;--bd:#e6e0f1;--soft:#f5f1fd;--softbd:#d9ccf3;--track:#ece8f4}
+html[data-theme=rose]{--g:#c43d6b;--gd:#9d2c53;--gt:#9d2c53;--light:#fce8ef;--bg:#fbf5f7;--bd:#f0dfe5;--soft:#fdf1f5;--softbd:#f3ccda;--track:#f3e8ec}
+html[data-dark]{color-scheme:dark;--bg:#111614;--card:#1a2220;--ink:#e8efeb;--mut:#9aaba2;--bd:#2d3a35;--light:#23332c;--gt:#7fd6ab;--soft:#1f2b27;--softbd:#33453e;--track:#2a3531;--glass:#1a2220ee;--red:#ff8178;--redbg:#3a2220;--amb:#ffd978;--ambbg:#3a3118;--ambbd:#6d5a1c;--blue:#8ab4ff;--bluebg:#1f2d47;--okbg:#1d3a2c;--oktext:#8fe0b7}
+html[data-dark][data-theme=blue]{--gt:#94bbff;--light:#1f2d47}
+html[data-dark][data-theme=purple]{--gt:#c4adff;--light:#2e2647}
+html[data-dark][data-theme=rose]{--gt:#ff9fbd;--light:#412632}
+.swatches{display:flex;gap:12px;margin:10px 0}
+.swatches button{width:44px;height:44px;border-radius:50%;border:3px solid var(--card);padding:0}
+.swatches button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+.cards{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);align-items:start;margin-bottom:12px}
+.cards>*{margin:0}
+.cols{display:block}
+.side{display:none}
+.keys{display:none}
+@media(min-width:900px){
+ body:not(.auth):not(.quiz){padding-inline-start:232px}
+ .tabs{top:0;bottom:0;inset-inline-start:0;inset-inline-end:auto;width:232px;flex-direction:column;justify-content:flex-start;gap:6px;padding:90px 14px;border-top:0;border-inline-end:1px solid var(--bd)}
+ .tabs button{flex:0 0 auto;max-width:none;flex-direction:row;gap:10px;font-size:15px;padding:6px 10px;border-radius:14px;justify-content:flex-start}
+ .tabs button[aria-selected=true]{background:var(--light)}
+ .appbar{padding-inline:28px}
+ main{max-width:1800px;padding:24px 32px 48px}
+ .subjects{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+ .cards{grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px;margin-bottom:16px}
+ .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+ .page-actions{max-width:none;flex-direction:row;flex-wrap:wrap}.page-actions .btn{flex:1 1 260px;width:auto}
+ body.auth{background:var(--bg)}
+ body.auth main{max-width:none;min-height:100vh;padding:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr auto auto 1fr;column-gap:0}
+ body.auth .hero{grid-column:1;grid-row:1/-1;display:flex;flex-direction:column;justify-content:center;padding:40px;background:linear-gradient(160deg,var(--g),var(--gd))}
+ body.auth .hero h1{font-size:40px}body.auth .hero p{font-size:18px}
+ body.auth .hero .mark{width:110px;height:110px;border-radius:32px}body.auth .hero .mark svg{width:60px;height:60px}
+ body.auth .hero .pillbtn{top:20px;left:auto;inset-inline-start:20px}
+ body.auth .authcard{grid-column:2;grid-row:2;width:min(440px,90%);justify-self:center}
+ body.auth .feats{grid-column:2;grid-row:3}
+ body.quiz main{max-width:1800px;padding:0 32px 110px}
+ .qtop{margin:0 -32px 18px;padding-inline:32px}
+ .qtop .strip{display:none}
+ .qlayout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
+ .side{display:flex;flex-direction:column;gap:14px;position:sticky;top:90px;max-height:calc(100vh - 190px);overflow-y:auto}
+ .side .chips{padding:4px}
+ .keys{display:block}
+ .q{font-size:20px}
+ .qbar>div{max-width:1736px}
+ .qbar .btn{flex:0 0 220px}.qbar .btn.sec{flex:0 0 160px}
+ .qbar>div{justify-content:space-between}
+ .reslayout{display:grid;grid-template-columns:380px minmax(0,1fr);gap:20px;align-items:start}
+ .reslayout>.summary{position:sticky;top:90px;max-height:calc(100vh - 110px);overflow-y:auto}
+}
+@media(hover:hover){.subject:hover,.mode:hover,.opt:hover:not(:disabled),.pick button:hover{border-color:var(--g)}}
 </style>
 </head>
 <body>
-<iframe id="app" src="https://script.google.com/macros/s/AKfycbz3ytyMbepxLoj3QJfSWqWw3My4tUaw0maZ2h4kL92xtVJ6lb2ngAZk0VYQaErJVB5uyQ/exec" allow="clipboard-write" title="كويز المذاكرة"></iframe>
-<div id="load" class="load" role="status"><div class="ring"><i></i><i></i><img src="icon.png" alt=""></div><div>كويز المذاكرة <span class="dots"><span>•</span><span>•</span><span>•</span></span></div></div>
+<header class="appbar" id="bar"><button type="button" class="logo" id="logo"></button><h1><span id="title">كويز المذاكرة</span><small id="subtitle"></small></h1><span class="sync" id="sync" role="status"></span><button type="button" class="pillbtn" id="lang" aria-label="Language">EN</button></header>
+<main id="app"><h2>كويز المذاكرة</h2><div class="skel"></div><div class="skel"></div></main>
+<nav class="tabs" id="nav" hidden></nav>
 <script>
-(function(){
-  var app=document.getElementById('app'),load=document.getElementById('load'),src=app.src,timer;
-  function done(){load.classList.add('out')}
-  // لو الموقع ما بعتش إنه جهز (صفحة دخول جوجل مثلا) شاشة التحميل بتتشال لوحدها
-  app.addEventListener('load',function(){clearTimeout(timer);timer=setTimeout(done,2500)});
-  setTimeout(done,25000);
-  window.addEventListener('message',function(e){
-    if(!/\.googleusercontent\.com$/.test(e.origin))return;
-    if(e.data==='hello'){e.source.postMessage('wrapper',e.origin);done()}
-    // الضغط على أيقونة الموقع من جوه
-    if(e.data==='reload'){load.classList.remove('out');app.src=src}
+"use strict";
+/* ===== المتصفح واللغة ===== */
+const store={
+  mem:{},
+  get(k){try{return localStorage.getItem(k)}catch(e){return this.mem[k]||null}},
+  set(k,v){this.mem[k]=v;try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}
+};
+let lang=store.get("sq.lang")==="en"?"en":"ar";
+const t=(ar,en)=>lang==="ar"?ar:en;
+const ERRORS={
+  auth:["سجل دخولك تاني","Please sign in again"],phone:["رقم التليفون مش صحيح","Invalid phone number"],name:["اكتب الاسم","Enter a name"],
+  short:["الباسورد لازم 6 حروف أو أرقام على الأقل","Password needs at least 6 characters"],exists:["الرقم ده ليه حساب بالفعل","This number already has an account"],
+  wrong:["الرقم أو الباسورد غلط","Wrong number or password"],locked:["محاولات كتير، استنى ربع ساعة","Too many attempts, wait 15 minutes"],
+  forbidden:["مش مسموح","Not allowed"],missing:["مش موجود أو اتمسح","Not found or removed"],big:["الكويز كبير قوي، قسمه","Quiz is too large, split it"],
+  quiz:["الكويز فيه بيانات مش سليمة","The quiz data is invalid"],notempty:["المادة فيها كويزات، امسحها الأول","The subject still has quizzes"],
+  server:["حصل خطأ في السيرفر","Server error"],net:["مفيش اتصال، جرب تاني","No connection, try again"]
+};
+
+/* ===== السيرفر والحفظ ===== */
+const API="https://script.google.com/macros/s/AKfycbz3ytyMbepxLoj3QJfSWqWw3My4tUaw0maZ2h4kL92xtVJ6lb2ngAZk0VYQaErJVB5uyQ/exec";
+const CACHE="sq.data";
+const json=(k,d)=>{try{return JSON.parse(store.get(k))||d}catch(e){return d}};
+let token=store.get("sq.token"),me=null,doc=null,subjects=[],db={quizzes:{},progress:{}};
+let changes=0;
+const READS=["boot","browse","getQuiz","users","userDetail","suggest"];
+async function call(name,arg){
+  const fail=(code,detail)=>{const e=new Error((ERRORS[code]?t(...ERRORS[code]):code)+(code==="server"&&detail?": "+detail:""));e.code=code;throw e};
+  if(!READS.includes(name))changes++;
+  let r;
+  const stop=new AbortController(),limit=setTimeout(()=>stop.abort(),45000);
+  try{
+    /* من غير headers عشان الطلب يعدي من دومين جيت هاب لجوجل */
+    const res=await fetch(API,{method:"POST",body:JSON.stringify({name,token,arg:arg===undefined?null:arg}),signal:stop.signal});
+    r=await res.json();
+  }catch(e){fail("net")}finally{clearTimeout(limit)}
+  if(r.err)fail(r.err,r.detail);
+  return r.data;
+}
+const dirty=new Map(json("sq.dirty",[])),flying=new Map();
+let saving=false,timer=null,syncState="ok";
+const keepDirty=()=>store.set("sq.dirty",dirty.size||flying.size?JSON.stringify([...new Map([...flying,...dirty])]):null);
+function setSync(s){
+  syncState=s;const n=document.getElementById("sync");n.dataset.s=s;
+  n.textContent={ok:t("✓ محفوظ","✓ Saved"),saving:t("بيحفظ…","Saving…"),err:t("⚠ لسه متحفظش","⚠ Not saved yet")}[s];
+}
+function put(key,value){
+  dirty.set(key,value===null?null:JSON.stringify(value));keepDirty();
+  setSync("saving");clearTimeout(timer);timer=setTimeout(flush,1200);
+}
+let sending=null;
+function flush(){
+  if(saving)return sending;
+  if(!dirty.size||!token)return Promise.resolve();
+  saving=true;const batch=[...dirty].slice(0,50);batch.forEach(([k,v])=>{dirty.delete(k);flying.set(k,v)});
+  sending=call("saveProgress",batch).then(()=>{
+    saving=false;flying.clear();keepDirty();
+    if(dirty.size)return flush();setSync("ok");
+  },()=>{
+    saving=false;flying.clear();for(const [k,v] of batch)if(!dirty.has(k))dirty.set(k,v);keepDirty();
+    setSync("err");clearTimeout(timer);timer=setTimeout(flush,8000);
   });
-})();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+  return sending;
+}
+document.addEventListener("visibilitychange",()=>{if(document.hidden){flush();keepCache()}});
+window.addEventListener("online",()=>flush());
+const saveDoc=()=>{keepCache();return call("saveDoc",doc).catch(fault)};
+const saveProg=(quiz,mode)=>{if(!quiz.temp){put(quiz.id+":"+mode,prog(quiz.id,mode));keepLater()}};
+
+/* نسخة من البيانات على الجهاز عشان الموقع يفتح على طول */
+function keepCache(){
+  if(!me||!doc)return;
+  const progress={};
+  for(const id in db.progress)if(!id.endsWith("-wrong"))for(const mode in db.progress[id])progress[id+":"+mode]=db.progress[id][mode];
+  store.set(CACHE,JSON.stringify({me,doc,subjects,progress,quizzes:Object.values(db.quizzes).filter(q=>q.owner===me.id||doc.saved.includes(q.id))}));
+}
+let cacheTimer=null;
+const keepLater=()=>{clearTimeout(cacheTimer);cacheTimer=setTimeout(keepCache,600)};
+function apply(d){
+  const old=db.progress;
+  me=d.me;doc=d.doc;subjects=d.subjects;db={quizzes:{},progress:{}};
+  d.quizzes.forEach(q=>db.quizzes[q.id]=q);
+  const set=(k,v)=>{const [id,mode]=k.split(":");(db.progress[id]=db.progress[id]||{})[mode]=v};
+  for(const k in d.progress)set(k,d.progress[k]);
+  /* اللي لسه متحفظش على السيرفر أحدث من اللي راجع منه */
+  for(const [k,v] of [...flying,...dirty])if(v!==null)set(k,JSON.parse(v));
+  for(const id in old)for(const mode in old[id])if(old[id][mode]===ticking||id.endsWith("-wrong"))set(id+":"+mode,old[id][mode]);
+}
+
+/* ===== أدوات ===== */
+const app=document.getElementById("app");
+function el(tag,props,...kids){
+  const n=document.createElement(tag);
+  for(const k in props||{}){if(k==="onclick"||k==="oninput"||k==="onchange"||k==="onsubmit")n[k]=props[k];else if(props[k]!==false&&props[k]!=null)n.setAttribute(k,props[k]===true?"":props[k])}
+  for(const c of kids.flat(Infinity))if(c!=null&&c!==false)n.append(c);
+  return n;
+}
+const btn=(text,fn,cls,extra)=>el("button",{type:"button",class:cls,onclick:fn,...extra},text);
+const bare=s=>s.replace(/```[\s\S]*?```|\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)/g,"");
+const dirOf=s=>(bare(s).match(/[\u0600-\u06FF]/g)||[]).length>(bare(s).match(/[A-Za-z]/g)||[]).length?"rtl":"ltr";
+const parts=s=>s.split("```").map((x,i)=>i%2?el("pre",{dir:"ltr"},x.replace(/^[\w+#]*\n/,"").replace(/\n$/,"")):x);
+const txt=(tag,s,cls)=>el(tag,{class:cls,dir:dirOf(s)},parts(s));
+const rtl=(tag,s,cls)=>el(tag,{class:cls,dir:/[\u0600-\u06FF]/.test(bare(s))?"rtl":"ltr"},parts(s));
+function typeset(node){
+  if(window.renderMathInElement)renderMathInElement(node,{throwOnError:false,delimiters:[{left:"$$",right:"$$",display:true},{left:"\\[",right:"\\]",display:true},{left:"\\(",right:"\\)",display:false}]});
+}
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const subjectOf=id=>subjects.find(s=>s.id===id)||{id,name:t("مادة","Subject"),code:"",icon:"📘"};
+const inSubject=sid=>Object.values(db.quizzes).filter(q=>q.sid===sid);
+const prog=(id,mode)=>(db.progress[id]||{})[mode];
+const isEssay=q=>q.type==="essay";
+const mcqCount=quiz=>quiz.questions.filter(q=>!isEssay(q)).length;
+const score=(quiz,p)=>quiz.questions.filter((q,i)=>!isEssay(q)&&p.answers[i]===q.correct).length;
+const isDone=(q,p,i)=>isEssay(q)?Boolean(p.seen[i]):p.answers[i]!==undefined;
+const answered=(quiz,p)=>quiz.questions.filter((q,i)=>isDone(q,p,i)).length;
+const letter=i=>String.fromCharCode(65+i);
+const mmss=s=>{s=s||0;const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60,two=n=>String(n).padStart(2,"0");return (h?h+":":"")+two(m)+":"+two(x)};
+const DEFAULTS={confirm:false,shuffle:true,auto:false,timer:true};
+const settings=()=>({...DEFAULTS,...(doc&&doc.settings)});
+
+const PATHS={
+  book:'<path d="M12 6C10 4.500 7 4 3 4.500v14c4-.500 7 0 9 1.500 2-1.500 5-2 9-1.500v-14c-4-.500-7 0-9 1.500zM12 6v14"/>',
+  people:'<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.500-4 3-6 6.500-6s6 2 6.500 6M16 5a3.500 3.500 0 010 6.500M18 14.500c2 .800 3.200 2.600 3.500 5.500"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c.800-4.500 4-6.500 8-6.500s7.200 2 8 6.500"/>',
+  phone:'<rect x="6" y="2.500" width="12" height="19" rx="3"/><path d="M11 18.500h2"/>',
+  lock:'<rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 018 0v3"/>',
+  eye:'<path d="M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeoff:'<path d="M9.500 5.300A10 10 0 0112 5c6.500 0 10 7 10 7a18 18 0 01-3 3.800M6.500 6.700C3.600 8.600 2 12 2 12s3.500 7 10 7a10 10 0 005-1.300M3 3l18 18"/>',
+  grid:'<rect x="4" y="4" width="6" height="6" rx="1.500"/><rect x="14" y="4" width="6" height="6" rx="1.500"/><rect x="4" y="14" width="6" height="6" rx="1.500"/><rect x="14" y="14" width="6" height="6" rx="1.500"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  back:'<path d="M9 5l7 7-7 7"/>',
+  more:'<path d="M5 12h.010M12 12h.010M19 12h.010"/>',
+  cap:'<path d="M2 9l10-5 10 5-10 5zM6 11.500V17c3.500 2.700 8.500 2.700 12 0v-5.500M22 9v6"/>'
+};
+const icon=name=>{const s=el("span",{style:"display:contents"});s.innerHTML='<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+PATHS[name]+'</svg>';return s};
+
+/* ===== النوافذ ===== */
+let closeSheet=()=>{};
+function sheet(build,onClose){
+  closeSheet();
+  const box=el("div",{class:"sheet",role:"dialog","aria-modal":"true"});
+  const scrim=el("div",{class:"scrim"},box);
+  let open=true;
+  const close=()=>{if(!open)return;open=false;scrim.remove();closeSheet=()=>{};if(onClose)onClose()};
+  scrim.onclick=e=>{if(e.target===scrim)close()};
+  box.append(...[build(close)].flat(Infinity).filter(Boolean));
+  document.body.append(scrim);closeSheet=close;typeset(box);
+  return close;
+}
+function ask(message,okText,danger){
+  return new Promise(done=>{
+    let result=false;
+    sheet(close=>[el("h3",{},message),
+      btn(okText||t("تمام","OK"),()=>{result=true;close()},danger?"btn big fill-red":"btn big"),
+      btn(t("إلغاء","Cancel"),close,"btn sec big")],()=>done(result));
+  });
+}
+function askText(message,value){
+  return new Promise(done=>{
+    let result=null;
+    const input=el("input",{dir:"auto",maxlength:200});input.value=value||"";
+    sheet(close=>[el("label",{},message,input),
+      btn(t("حفظ","Save"),()=>{result=input.value.trim()||null;close()},"btn big"),
+      btn(t("إلغاء","Cancel"),close,"btn sec big")],()=>done(result));
+    input.focus();
+  });
+}
+function tell(title,text){
+  sheet(close=>[el("h3",{},title),text&&el("p",{dir:"auto",style:"margin:0;user-select:all;font-weight:700;text-align:center;font-size:18px"},text),btn(t("تمام","OK"),close,"btn big")]);
+}
+function fault(e){if(e.code==="auth")return signOut();tell(e.message)}
+
+const ICONS={
+  ok:'<svg viewBox="0 0 72 72" stroke="#2e7d4f"><circle class="draw" cx="36" cy="36" r="30"/><path class="draw" d="M22 37l10 10 19-21"/></svg>',
+  no:'<svg viewBox="0 0 72 72" stroke="#b3372f"><circle class="draw" cx="36" cy="36" r="30"/><path class="draw" d="M25 25l22 22M47 25L25 47"/></svg>',
+  copy:'<svg viewBox="0 0 72 72" stroke="#2e7d4f"><rect x="14" y="12" width="32" height="40" rx="5"/><rect class="page" x="14" y="12" width="32" height="40" rx="5" style="fill:#e0f1e4"/></svg>',
+  trash:'<svg viewBox="0 0 72 72" stroke="#b3372f"><path d="M22 28l3 34h22l3-34M31 37v16M41 37v16"/><path class="lid" d="M18 20h36M29 20v-6h14v6"/></svg>'
+};
+let fxBox,fxTimer;
+function fx(icon,label){
+  clearTimeout(fxTimer);if(fxBox)fxBox.remove();
+  const box=fxBox=el("div",{class:"fx",role:"status"});
+  box.innerHTML=ICONS[icon];box.append(label);document.body.append(box);
+  fxTimer=setTimeout(()=>{box.classList.add("out");setTimeout(()=>box.remove(),260)},1100);
+}
+
+/* ينسخ فوراً أثناء الضغطة نفسها عشان المتصفح يسمح */
+function copyNow(text){
+  const box=el("textarea",{class:"offscreen"});box.value=text;document.body.append(box);box.select();
+  let done=false;try{done=document.execCommand("copy")}catch(e){}
+  box.remove();
+  if(!done&&navigator.clipboard){navigator.clipboard.writeText(text).catch(()=>prompt(t("انسخ من هنا","Copy from here"),text));done=true}
+  return done;
+}
+
+/* ===== إطار الصفحة ===== */
+let tab="home",seen="",current=()=>home(),view="auth";
+const logo=document.getElementById("logo");
+logo.append(icon("cap"));
+function chrome(){
+  document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+  document.getElementById("title").textContent=t("كويز المذاكرة","Study Quiz");
+  document.getElementById("subtitle").textContent=me?t("أهلاً ","Hi ")+me.name:"";
+  logo.setAttribute("aria-label",t("تحديث الصفحة","Reload"));logo.title=t("تحديث الصفحة","Reload");
+  document.getElementById("lang").textContent=lang==="ar"?"EN":"ع";
+  setSync(syncState);
+  document.body.className=view;
+  document.getElementById("bar").hidden=view!=="";
+  const nav=document.getElementById("nav");nav.hidden=view!==""||!me;
+  nav.replaceChildren(...[["home","book",t("موادي","Subjects"),home],["browse","people",t("الناس","Community"),browsePage],["add","plus",t("كويز جديد","New quiz"),()=>addPage()],["account","user",t("حسابي","Account"),accountPage]].map(([id,ic,name,fn])=>
+    btn([el("i",{},icon(ic)),name],fn,null,{"aria-selected":String(tab===id)})));
+}
+function switchLang(){lang=lang==="ar"?"en":"ar";store.set("sq.lang",lang);seen="";current()}
+document.getElementById("lang").onclick=switchLang;
+async function reload(){
+  if(!token||!me)return location.reload();
+  if("serviceWorker" in navigator)navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{});
+  if(tab==="browse")browsePage();
+  if(await refresh())fx("ok",t("اتحدث","Updated"));
+}
+logo.onclick=reload;
+function paint(){
+  const r=document.documentElement;
+  r.dataset.theme=store.get("sq.theme")||"green";
+  if(store.get("sq.dark")==="1")r.dataset.dark="1";else delete r.dataset.dark;
+  document.querySelector('meta[name=theme-color]').content=getComputedStyle(r).getPropertyValue("--card").trim();
+}
+function show(key,redo,kind,...nodes){
+  const fresh=key!==seen;seen=key;current=redo;view=kind;
+  if(fresh)closeSheet();
+  app.replaceChildren(...nodes.flat(Infinity).filter(Boolean));
+  typeset(app);chrome();if(me)keepLater();
+  app.classList.remove("enter");
+  if(fresh){void app.offsetWidth;app.classList.add("enter");scrollTo(0,0)}
+}
+const empty=(emoji,text,...more)=>el("div",{class:"card center stack"},el("div",{style:"font-size:40px"},emoji),el("p",{style:"margin:0"},text),more);
+const loading=()=>el("div",{role:"status","aria-label":t("بحمّل","Loading")},el("div",{class:"skel"}),el("div",{class:"skel"}));
+
+/* ===== الدخول ===== */
+function signOut(){
+  token=null;me=null;doc=null;ticking=null;for(const k of ["sq.token",CACHE,"sq.dirty","sq.browse","sq.last"])store.set(k,null);
+  dirty.clear();db={quizzes:{},progress:{}};adminData=null;try{sessionStorage.removeItem("sq.route")}catch(e){}seen="";closeSheet();loginPage();
+}
+function passField(autocomplete,placeholder){
+  const input=el("input",{type:"password",dir:"ltr",autocomplete,placeholder:placeholder||"",required:true,autocapitalize:"off"});
+  const eye=el("button",{type:"button",class:"eye","aria-pressed":"false","aria-label":t("إظهار الباسورد","Show password")},icon("eye"));
+  eye.onclick=()=>{
+    const open=input.type==="password";
+    input.type=open?"text":"password";eye.setAttribute("aria-pressed",String(open));
+    eye.replaceChildren(icon(open?"eyeoff":"eye"));
+  };
+  return {input,node:el("div",{class:"field"},icon("lock"),input,eye)};
+}
+function loginPage(isNew,keep){
+  isNew=Boolean(isNew);keep=keep||{};
+  const phone=el("input",{type:"tel",inputmode:"tel",dir:"ltr",autocomplete:"username",placeholder:"01xxxxxxxxx",required:true});
+  phone.value=keep.phone||"";
+  const name=el("input",{maxlength:40,dir:"auto",autocomplete:"name",placeholder:t("مثلاً: أحمد","e.g. Ahmed"),required:true});
+  name.value=keep.name||"";
+  const pass=passField(isNew?"new-password":"current-password",isNew?t("6 حروف أو أرقام على الأقل","At least 6 characters"):"");
+  const msg=el("div",{role:"alert"});
+  const label=isNew?t("اعمل الحساب","Create account"):t("دخول","Sign in");
+  const go=el("button",{type:"submit",class:"btn big"},label);
+  const swap=other=>{if(other!==isNew)loginPage(other,{phone:phone.value,name:name.value})};
+  show("login"+isNew,()=>loginPage(isNew,{phone:phone.value,name:name.value}),"auth",
+    el("div",{class:"hero"},btn(lang==="ar"?"EN":"ع",switchLang,"pillbtn"),el("div",{class:"mark"},icon("cap")),
+      el("h1",{},t("كويز المذاكرة","Study Quiz")),el("p",{},t("ذاكر، امتحن نفسك، واعرف غلطاتك","Study, test yourself, learn from mistakes"))),
+    el("div",{class:"authcard"},
+      el("div",{class:"seg",role:"tablist"},btn(t("تسجيل دخول","Sign in"),()=>swap(false),null,{role:"tab","aria-selected":String(!isNew)}),btn(t("حساب جديد","New account"),()=>swap(true),null,{role:"tab","aria-selected":String(isNew)})),
+      el("form",{onsubmit:async e=>{
+        e.preventDefault();go.disabled=true;go.textContent=t("لحظة…","One moment…");msg.className="";msg.textContent="";
+        try{
+          const r=await call(isNew?"signup":"login",{phone:phone.value,name:name.value,password:pass.input.value});
+          token=r.token;store.set("sq.token",token);store.set(CACHE,null);await boot();
+        }catch(err){go.disabled=false;go.textContent=label;msg.className="warn";msg.textContent=err.message}
+      }},
+        isNew&&el("label",{},t("اسمك","Your name"),el("div",{class:"field"},icon("user"),name)),
+        el("label",{},t("رقم التليفون","Phone number"),el("div",{class:"field"},icon("phone"),phone)),
+        el("label",{},t("الباسورد","Password"),pass.node),
+        msg,go,
+        el("p",{class:"mute center"},isNew?t("اسمك بيظهر للناس بس لو نشرت كويز.","Others see your name only if you publish a quiz."):t("نسيت الباسورد؟ كلم الأدمن يعملك واحد جديد.","Forgot it? Ask the admin for a new one.")))),
+    el("div",{class:"feats"},el("span",{},t("📖 مذاكرة بالشرح","📖 Study with explanations")),el("span",{},t("📝 امتحانات","📝 Exams")),el("span",{},t("🔒 موادك مش ظاهرة للطلبة","🔒 Hidden from other students"))));
+}
+async function boot(){
+  if(!token)return loginPage();
+  const cached=json(CACHE,null);
+  if(cached){apply(cached);resume()}else show("load",boot,"",loading());
+  await refresh();
+}
+let refreshing=null;
+function refresh(){
+  return refreshing||(refreshing=(async()=>{
+    logo.classList.add("spin");
+    try{
+      for(let n=0;n<3&&token;n++){
+        await flush();
+        const before=changes,d=await call("boot");
+        if(before!==changes){await new Promise(r=>setTimeout(r,1500));continue}
+        const first=!me,was=store.get(CACHE);
+        apply(d);keepCache();
+        if(first)home();
+        else if(was!==store.get(CACHE)&&view===""&&tab==="home"&&!document.querySelector(".scrim"))current();
+        return true;
+      }
+    }catch(e){
+      if(e.code==="auth")signOut();
+      else if(!me)show("fail",boot,"",el("div",{class:"stack"},el("div",{class:"warn"},e.message),btn(t("حاول تاني","Retry"),boot,"btn big")));
+      else setSync("err");
+    }finally{logo.classList.remove("spin");refreshing=null}
+    return false;
+  })());
+}
+
+/* آخر صفحة كنت فيها، عشان الريلود يرجعك ليها */
+const route=(k,more)=>{try{sessionStorage.setItem("sq.route",JSON.stringify({k,...more}))}catch(e){}};
+function resume(){
+  let r={};try{r=JSON.parse(sessionStorage.getItem("sq.route"))||{}}catch(e){}
+  const quiz=r.k==="quiz"&&db.quizzes[r.id];
+  if(quiz&&prog(quiz.id,r.mode))return start(quiz,r.mode);
+  if(r.k==="s"&&subjects.some(s=>s.id===r.sid))return subjectPage(r.sid);
+  if(r.k==="account")return accountPage();
+  if(r.k==="browse")return browsePage();
+  if(r.k==="add")return addPage(r.sid);
+  home();
+}
+
+/* ===== المواد ===== */
+const norm=s=>String(s).toLowerCase().replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[^a-z0-9ء-ي]+/g,"");
+const mySubjects=()=>doc.subjects.map(id=>subjects.find(s=>s.id===id)).filter(Boolean);
+function addSubject(){
+  const input=el("input",{dir:"auto",maxlength:100,placeholder:t("مثلاً: Mathematics 3","e.g. Mathematics 3"),autocomplete:"off"});
+  const out=el("div",{class:"stack",role:"status"});
+  let wait=null,turn=0;
+  sheet(close=>{
+    const create=async(name,button)=>{
+      button.disabled=true;
+      try{
+        const s=await call("createSubject",{name});
+        if(!subjects.some(x=>x.id===s.id))subjects.push(s);
+        if(!doc.subjects.includes(s.id))doc.subjects.push(s.id);
+        close();home();fx("ok",t("المادة اتضافت","Subject added"));
+      }catch(e){button.disabled=false;close();fault(e)}
+    };
+    const search=async()=>{
+      const name=input.value.trim(),q=norm(name),mineNow=++turn;
+      if(q.length<2){out.replaceChildren();return}
+      out.replaceChildren(el("p",{class:"mute center"},t("بدوّر على مادة شبهها…","Looking for similar subjects…")));
+      let hits=[];
+      try{hits=await call("suggest",{q:name})}catch(e){if(mineNow===turn)out.replaceChildren(el("div",{class:"warn"},e.message));return}
+      if(mineNow!==turn)return;
+      const exact=hits.some(s=>norm(s.name)===q);
+      out.replaceChildren(...[
+        hits.length?el("b",{},t("هل تقصد دي؟","Did you mean?")):null,
+        ...hits.map(s=>el("div",{class:"item"},el("div",{class:"grow"},el("b",{dir:"auto"},s.icon+" "+s.name),s.code&&el("p",{class:"mute",dir:"ltr"},s.code)),
+          doc.subjects.includes(s.id)?el("span",{class:"tag"},t("عندك بالفعل","Already added")):btn(t("أيوه، هي دي","Yes, add it"),e=>create(s.name,e.currentTarget),"btn small"))),
+        exact?null:btn((hits.length?t("لأ، اعمل مادة جديدة: ","No, create: "):t("اعمل مادة: ","Create: "))+name,e=>create(name,e.currentTarget),hits.length?"btn sec big":"btn big")
+      ].filter(Boolean));
+    };
+    input.oninput=()=>{turn++;out.replaceChildren();clearTimeout(wait);wait=setTimeout(search,500)};
+    return [el("h2",{},t("إضافة مادة","Add a subject")),el("label",{},t("اسم المادة أو الكود","Subject name or code"),input),out];
+  },()=>{turn++;clearTimeout(wait)});
+  input.focus();
+}
+function lastCard(){
+  const l=json("sq.last",null),quiz=l&&db.quizzes[l.id],p=quiz&&prog(l.id,l.mode);
+  if(!p||p.done||!answered(quiz,p))return null;
+  return el("section",{class:"card row",style:"flex-wrap:nowrap"},el("span",{style:"font-size:28px"},"⏯️"),
+    el("div",{class:"grow"},el("p",{class:"mute"},t("كمّل من مكان ما وقفت","Continue where you stopped")),el("h3",{dir:"auto"},quiz.title),el("p",{class:"mute"},answered(quiz,p)+" / "+quiz.questions.length)),
+    btn(t("كمّل","Continue"),()=>start(quiz,l.mode),"btn small"));
+}
+const COLORS=["#0277bd","#00897b","#3b78e7","#7048c8","#c2185b","#e65100","#455a64","#2e7d32"];
+const cardOf=id=>(doc.cards&&doc.cards[id])||{};
+const colorOf=id=>cardOf(id).color||COLORS[[...id].reduce((n,c)=>n+c.charCodeAt(0),0)%COLORS.length];
+const archived=()=>doc.archived||[];
+const update=()=>{saveDoc();closeSheet();home()};
+function cardMenu(s){
+  const c=cardOf(s.id);let color=colorOf(s.id);
+  const teacher=el("input",{maxlength:60,dir:"auto"});teacher.value=c.teacher||"";
+  const dots=el("div",{class:"swatches",style:"flex-wrap:wrap"},COLORS.map(x=>btn("",e=>{color=x;for(const n of dots.children)n.setAttribute("aria-pressed",String(n===e.currentTarget))},null,{style:"background:"+x,"aria-label":x,"aria-pressed":String(x===color)})));
+  const move=step=>{
+    const list=doc.subjects,shown=list.filter(x=>!archived().includes(x)),other=shown[shown.indexOf(s.id)+step];
+    if(!other)return;
+    const i=list.indexOf(s.id),j=list.indexOf(other);[list[i],list[j]]=[list[j],list[i]];update();
+  };
+  sheet(()=>[el("h3",{dir:"auto"},s.name),el("label",{},t("اسم الدكتور","Teacher"),teacher),dots,
+    btn(t("حفظ","Save"),()=>{doc.cards={...doc.cards,[s.id]:{color,teacher:teacher.value.trim()}};update()},"btn big"),
+    el("div",{class:"row"},btn(t("⬆️ قدّم","⬆️ Move earlier"),()=>move(-1),"btn sec small"),btn(t("⬇️ أخّر","⬇️ Move later"),()=>move(1),"btn sec small"),
+      btn(t("📦 أرشفة","📦 Archive"),()=>{doc.archived=[...archived(),s.id];update()},"btn sec small"),
+      btn(t("🚪 إلغاء التسجيل","🚪 Unenroll"),()=>{doc.subjects=doc.subjects.filter(x=>x!==s.id);update()},"btn red small"))]);
+}
+function showArchive(){
+  sheet(()=>[el("h3",{},t("الأرشيف","Archive")),mySubjects().filter(s=>archived().includes(s.id)).map(s=>el("div",{class:"item"},el("b",{class:"grow",dir:"auto"},s.name),
+    btn(t("رجّعها","Restore"),()=>{doc.archived=archived().filter(x=>x!==s.id);update()},"btn sec small")))]);
+}
+function classCard(s){
+  const list=inSubject(s.id),c=cardOf(s.id),open=()=>subjectPage(s.id);
+  const next=list.find(q=>["study","exam"].some(m=>{const p=prog(q.id,m);return p&&!p.done&&answered(q,p)}))||list.find(q=>!prog(q.id,"study")&&!prog(q.id,"exam"));
+  const foot=(text,label,fn)=>btn(text,fn,null,{"aria-label":label,title:label});
+  return el("div",{class:"cls"},
+    el("button",{type:"button",class:"top",style:"background-color:"+colorOf(s.id),onclick:open},el("b",{dir:"auto"},s.name),el("span",{dir:"auto"},s.code||""),el("span",{dir:"auto"},c.teacher||"")),
+    el("div",{class:"av","aria-hidden":"true"},s.icon),
+    el("div",{class:"body"},next?[el("b",{},t("عليك دلوقتي","Up next")),el("p",{class:"mute",dir:"auto"},next.title)]:el("p",{class:"mute"},list.length?t("خلصت كل الكويزات 👏","All caught up 👏"):t("لسه مفيش كويزات","No quizzes yet")),
+      el("span",{class:"tag"},list.length+" "+t("كويز","quizzes"))),
+    el("div",{class:"foot"},foot("📋",t("الكويزات","Quizzes"),open),foot("➕",t("ضيف كويز","Add quiz"),()=>addPage(s.id)),foot("⋮",t("خيارات","Options"),()=>cardMenu(s))));
+}
+function home(){
+  tab="home";route("home");
+  const all=mySubjects(),mine=all.filter(s=>!archived().includes(s.id)),old=all.length-mine.length;
+  show("home",home,"",
+    el("div",{class:"head"},el("h2",{},t("موادي","Classes")),el("div",{class:"row"},old?btn("📦 "+old,showArchive,"btn sec small"):null,btn(t("➕ إضافة مادة","➕ Add class"),addSubject,"btn sec small"))),
+    lastCard(),
+    mine.length?el("div",{class:"subjects"},mine.map(classCard)):empty("📚",t("ضيف أول مادة ليك.","Add your first class.")));
+}
+
+function quizMenu(quiz){
+  const own=quiz.owner===me.id||me.role==="admin";
+  const code=()=>JSON.stringify({title:quiz.title,questions:quiz.questions.map(q=>{if(isEssay(q))return q;const {correct,...rest}=q;return {...rest,answer:letter(correct)}})},null,1);
+  const restart=(mode,label)=>prog(quiz.id,mode)&&btn(label,()=>{closeSheet();start(quiz,mode,true)},"btn sec big");
+  sheet(close=>[el("h3",{dir:"auto"},quiz.title),
+    restart("study",t("🔄 ابدأ المذاكرة من الأول","🔄 Restart study")),
+    restart("exam",t("🔄 ابدأ الامتحان من الأول","🔄 Restart exam")),
+    own&&btn(quiz.public?t("🌍 منشور للناس — إلغاء النشر","🌍 Public — unpublish"):t("🔒 خاص — انشره للناس","🔒 Private — publish"),async()=>{
+      close();
+      if(!quiz.public&&!await ask(t("أي حد مسجل هيقدر يشوف الكويز واسمك. تنشره؟","Any signed-in user will see this quiz and your name. Publish?"),t("انشره","Publish")))return;
+      try{await call("publish",{id:quiz.id,public:!quiz.public});quiz.public=!quiz.public;subjectPage(quiz.sid);fx("ok",quiz.public?t("اتنشر","Published"):t("بقى خاص","Now private"))}catch(e){fault(e)}
+    },"btn sec big"),
+    btn(t("📋 انسخ الكود","📋 Copy code"),()=>{if(copyNow(code()))fx("copy",t("اتنسخ","Copied"));close()},"btn sec big"),
+    own&&btn(t("✏️ تعديل الاسم","✏️ Rename"),async()=>{
+      close();
+      const v=await askText(t("اسم الكويز","Quiz name"),quiz.title);if(!v)return;
+      try{db.quizzes[quiz.id]=await call("saveQuiz",{...quiz,title:v});subjectPage(quiz.sid)}catch(e){fault(e)}
+    },"btn sec big"),
+    own&&btn(t("📝 تعديل الأسئلة","📝 Edit questions"),()=>{
+      const area=el("textarea",{class:"code"}),msg=el("div",{role:"alert"});area.value=code();
+      sheet(done=>[el("h3",{},t("تعديل الأسئلة","Edit questions")),area,msg,btn(t("حفظ","Save"),async()=>{
+        try{db.quizzes[quiz.id]=await call("saveQuiz",{id:quiz.id,sid:quiz.sid,...parseQuiz(area.value)});delete db.progress[quiz.id];done();subjectPage(quiz.sid)}catch(e){msg.className="warn";msg.textContent=e.message}
+      },"btn big")]);
+    },"btn sec big"),
+    own?btn(t("🗑️ مسح الكويز","🗑️ Delete quiz"),async()=>{
+      close();
+      if(!await ask(t("تمسح الكويز ده وتقدمك فيه؟","Delete this quiz and your progress?"),t("امسح","Delete"),true))return;
+      try{await call("deleteQuiz",quiz.id);delete db.quizzes[quiz.id];delete db.progress[quiz.id];subjectPage(quiz.sid);fx("trash",t("اتمسح","Deleted"))}catch(e){fault(e)}
+    },"btn red big"):doc.saved.includes(quiz.id)&&btn(t("شيله من عندي","Remove from mine"),()=>{
+      close();doc.saved=doc.saved.filter(x=>x!==quiz.id);delete db.quizzes[quiz.id];saveDoc();subjectPage(quiz.sid);
+    },"btn red big")]);
+}
+function quizCard(quiz){
+  const total=quiz.questions.length,essays=total-mcqCount(quiz),own=quiz.owner===me.id;
+  const modes=[["study","📖",t("مذاكرة","Study"),t("تعرف الإجابة والشرح بعد كل سؤال","Answer and explanation after each question")],
+    ["exam","📝",t("امتحان","Exam"),t("النتيجة بعد ما تسلّم","Results after you submit")]].map(([mode,em,name,about])=>{
+    const p=prog(quiz.id,mode);
+    let label=t("ابدأ","Start"),done=0;
+    if(p&&p.done){label=mcqCount(quiz)?t("النتيجة ","Score ")+score(quiz,p)+"/"+mcqCount(quiz):t("خلصته ✓","Finished ✓");done=total}
+    else if(p){done=answered(quiz,p);label=t("كمّل ","Continue ")+done+"/"+total}
+    return el("button",{type:"button",class:"mode",onclick:()=>start(quiz,mode)},el("span",{class:"em"},em),el("b",{},name),el("small",{},about),
+      el("div",{class:"meter"},el("i",{style:"width:"+(done/total*100)+"%"})),el("span",{class:"go"},label));
+  });
+  const kind=essays?(essays===total?t("مقالي","Essay"):t("اختياري + مقالي","MCQ + essay")):t("اختياري","MCQ");
+  return el("section",{class:"card"},
+    el("div",{class:"row",style:"flex-wrap:nowrap;align-items:flex-start"},el("div",{class:"grow"},el("h3",{dir:"auto"},quiz.title),
+      el("div",{class:"row",style:"gap:6px;margin-top:4px"},el("span",{class:"tag"},total+" "+t("سؤال","Q")),el("span",{class:"tag blue"},kind),quiz.author&&!own&&el("span",{class:"tag amb",dir:"auto"},"👤 "+quiz.author),own&&quiz.public&&el("span",{class:"tag"},t("🌍 منشور","🌍 Public")))),
+      btn(icon("more"),()=>quizMenu(quiz),"iconbtn",{"aria-label":t("خيارات","Options")})),
+    el("div",{class:"modes"},modes));
+}
+const titleBar=(title,sub,back)=>el("div",{class:"title"},btn(icon("back"),back,"iconbtn",{"aria-label":t("رجوع","Back"),style:lang==="en"?"transform:scaleX(-1)":""}),el("div",{class:"grow"},el("h2",{dir:"auto"},title),sub&&el("p",{class:"mute",dir:"auto"},sub)));
+function subjectPage(sid){
+  tab="home";route("s",{sid});
+  const s=subjectOf(sid),list=inSubject(sid),wrong=mistakes(sid);
+  show("s"+sid,()=>subjectPage(sid),"",
+    el("div",{class:"banner",style:"background-color:"+colorOf(sid)},btn(t("→ كل المواد","← All classes"),home,"btn sec small"),el("h2",{dir:"auto"},s.icon+" "+s.name),el("span",{dir:"auto"},[s.code,cardOf(sid).teacher].filter(Boolean).join(" · "))),
+    wrong.length?btn(t("🎯 راجع غلطاتك في المادة","🎯 Review your mistakes")+" ("+wrong.length+")",()=>practise({id:"mix-"+sid,sid,title:s.name},wrong),"btn sec big",{style:"margin-bottom:12px"}):null,
+    el("div",{class:"cards"},list.map(quizCard)),
+    !list.length&&empty("🗂️",t("مفيش كويزات في المادة دي لسه.","No quizzes in this subject yet.")),
+    el("div",{class:"stack page-actions"},btn(t("➕ أضف كويز للمادة دي","➕ Add a quiz here"),()=>addPage(sid),"btn big"),
+      doc.subjects.includes(sid)&&btn(t("شيل المادة من عندي","Remove subject from my list"),async()=>{
+        if(!await ask(t("الكويزات مش هتتمسح، وتقدر تضيف المادة تاني. تشيلها؟","Quizzes are kept and you can add it again. Remove?"),t("شيلها","Remove"),true))return;
+        doc.subjects=doc.subjects.filter(x=>x!==sid);saveDoc();home();
+      },"btn red big")));
+}
+
+/* ===== صفحة الناس ===== */
+async function browsePage(){
+  tab="browse";route("browse");
+  let list=json("sq.browse",null);
+  if(!list){
+    show("browse",browsePage,"",loading());
+    try{list=await call("browse");store.set("sq.browse",JSON.stringify(list))}catch(e){return fault(e)}
+    if(tab!=="browse")return;
+  }else call("browse").then(fresh=>{
+    store.set("sq.browse",JSON.stringify(fresh));
+    if(tab==="browse"&&seen==="browse-list"){list=fresh;render()}
+  }).catch(()=>{});
+  const out=el("div",{class:"cards"});
+  const search=el("input",{dir:"auto",placeholder:t("🔎 دور باسم الكويز أو المادة أو صاحبه","🔎 Search quiz, subject or author"),"aria-label":t("بحث","Search"),oninput:()=>render(),style:"margin-bottom:12px"});
+  const open=async(id,button)=>{
+    button.disabled=true;
+    try{
+      const r=await call("getQuiz",id);
+      if(r.subject&&!subjects.some(s=>s.id===r.subject.id))subjects.push(r.subject);
+      publicQuiz(r.quiz);
+    }catch(e){button.disabled=false;fault(e)}
+  };
+  function render(){
+    const q=norm(search.value);
+    const hits=list.filter(x=>!q||norm(x.title+x.author+x.subject+x.code).includes(q));
+    out.replaceChildren(...hits.map(x=>el("section",{class:"card row",style:"flex-wrap:nowrap"},el("span",{style:"font-size:28px"},x.icon),
+      el("div",{class:"grow"},el("h3",{dir:"auto"},x.title),el("p",{class:"mute",dir:"auto"},x.subject+" · "+x.count+" "+t("سؤال","Q")),el("p",{class:"mute",dir:"auto"},"👤 "+x.author)),
+      btn(t("افتح","Open"),e=>open(x.id,e.currentTarget),"btn small"))));
+    if(!hits.length)out.append(empty("🔍",list.length?t("مفيش نتايج.","No results."):t("مفيش كويزات منشورة لسه.","No published quizzes yet.")));
+  }
+  show("browse-list",browsePage,"",el("div",{class:"title"},el("div",{class:"grow"},el("h2",{},t("كويزات الناس","Community quizzes")),el("p",{class:"mute"},t("الكويزات اللي أصحابها نشروها","Quizzes their owners published")))),search,out);
+  render();
+}
+function publicQuiz(quiz){
+  db.quizzes[quiz.id]=quiz;
+  const isNew=quiz.owner!==me.id&&!doc.saved.includes(quiz.id);
+  const keep=()=>{
+    doc.saved.push(quiz.id);
+    if(!doc.subjects.includes(quiz.sid))doc.subjects.push(quiz.sid);
+    saveDoc();subjectPage(quiz.sid);fx("ok",t("بقى عندك","Added to your list"));
+  };
+  /* لو مضافهوش لقائمته يتشال من الذاكرة لما يرجع */
+  const back=()=>{if(!doc.saved.includes(quiz.id)&&quiz.owner!==me.id)delete db.quizzes[quiz.id];browsePage()};
+  show("pub"+quiz.id,()=>publicQuiz(quiz),"",titleBar(subjectOf(quiz.sid).name,"👤 "+quiz.author,back),
+    quizCard(quiz),isNew&&btn(t("➕ أضفه لموادي","➕ Add to my subjects"),keep,"btn big"));
+}
+
+/* ===== إضافة كويز ===== */
+let addSid="",addKind="both";
+const kinds=()=>({mcq:t("اختياري بس","MCQ only"),essay:t("مقالي بس","Essay only"),both:t("اختياري ومقالي","MCQ and essay")});
+function buildPrompt(s,kind){
+  const mcq=`    {
+      "type": "mcq",
+      "section": "اسم الجزء",
+      "question": "نص السؤال",
+      "options": ["الاختيار الأول", "الاختيار التاني", "الاختيار التالت", "الاختيار الرابع"],
+      "answer": "B",
+      "hint": "تلميح من غير ما يحرق الإجابة",
+      "explanation": "شرح الإجابة الصح"
+    }`;
+  const essay=`    {
+      "type": "essay",
+      "section": "اسم الجزء",
+      "question": "نص السؤال المقالي أو المسألة",
+      "hint": "تلميح لأول خطوة",
+      "steps": ["الخطوة الأولى بشرحها", "الخطوة التانية بشرحها"],
+      "final": "الإجابة النهائية",
+      "explanation": "ملاحظة أو فخ مهم (اختياري)"
+    }`;
+  const shapes=kind==="mcq"?mcq:kind==="essay"?essay:mcq+",\n"+essay;
+  return `اعمل لي كويز لمادة ${s.name} (${s.code||""}) من المحتوى اللي هبعتهولك.
+طبيعة المادة: ${s.note||"مادة جامعية."}
+نوع الأسئلة المطلوب: ${kinds()[kind]}.
+لغة الشرح والتلميحات: ${t("العربي المصري","English")}.
+
+رجّع كود JSON بس، من غير أي كلام قبله أو بعده، بالشكل ده:
+
+{
+  "title": "اسم الكويز",
+  "questions": [
+${shapes}
+  ]
+}
+
+القواعد:
+- أي معادلة أو رمز رياضي اكتبه بـ LaTeX: جوه السطر \\\\( ... \\\\) وفي سطر لوحده \\\\[ ... \\\\]
+- لأن ده JSON، كل backslash يتكتب مرتين، مثال: "\\\\( \\\\frac{1}{s^2} \\\\)"
+- متستخدمش علامة $ للمعادلات.
+- answer هو حرف الاختيار الصح حسب ترتيبه في options. أسئلة الصح والغلط: options تبقى ["True", "False"].
+- متكتبش حروف A) B) جوه الاختيارات، ومتقولش في الشرح "الاختيار B".
+- راجع كل إجابة وكل خطوة حل قبل ما تبعت.
+
+المحتوى:
+`;
+}
+function addPage(sid){
+  tab="add";route("add",{sid});
+  const mine=mySubjects();
+  addSid=sid||addSid;
+  if(!mine.some(s=>s.id===addSid)&&!(sid&&subjects.some(s=>s.id===sid)))addSid=(mine[0]||{}).id;
+  if(!addSid)return show("add-none",addPage,"",empty("📘",t("ضيف مادة الأول، وبعدين ضيف الكويز.","Add a subject first, then a quiz."),btn(t("ضيف مادة","Add a subject"),()=>{home();addSubject()},"btn big")));
+  const s=subjectOf(addSid),options=mine.some(x=>x.id===addSid)?mine:[s,...mine];
+  const pick=el("select",{onchange:e=>addPage(e.target.value)},options.map(x=>el("option",{value:x.id,selected:x.id===addSid},x.name)));
+  const kind=el("select",{onchange:e=>{addKind=e.target.value}},Object.entries(kinds()).map(([v,n])=>el("option",{value:v,selected:v===addKind},n)));
+  const note=el("textarea",{dir:"auto",onchange:e=>{doc.notes[addSid]=e.target.value;saveDoc()}});
+  note.value=doc.notes[addSid]!==undefined?doc.notes[addSid]:s.note||"";
+  const area=el("textarea",{class:"code",placeholder:'{ "title": "...", "questions": [ ... ] }',"aria-label":t("كود الكويز","Quiz code")});
+  const msg=el("div",{role:"alert"});
+  const add=btn(t("✅ إضافة الكويز","✅ Add quiz"),async()=>{
+    add.disabled=true;msg.className="";msg.textContent="";
+    try{
+      const quiz=await call("saveQuiz",{id:uid("c"),sid:addSid,...parseQuiz(area.value)});
+      db.quizzes[quiz.id]=quiz;
+      if(!doc.subjects.includes(quiz.sid)){doc.subjects.push(quiz.sid);saveDoc()}
+      subjectPage(quiz.sid);fx("ok",t("الكويز اتضاف","Quiz added"));
+    }catch(e){add.disabled=false;msg.className="warn";msg.textContent=e.message}
+  },"btn big");
+  const step=(n,title,...body)=>el("section",{class:"card stack"},el("div",{class:"row",style:"flex-wrap:nowrap"},el("span",{class:"stepnum"},String(n)),el("h3",{},title)),body);
+  show("add"+addSid,()=>addPage(),"",
+    el("div",{class:"title"},el("div",{class:"grow"},el("h2",{},t("كويز جديد","New quiz")),el("p",{class:"mute"},t("الذكاء الاصطناعي يكتبلك الأسئلة من محاضرتك","Let AI write questions from your lecture")))),
+    el("div",{class:"cols"},el("div",{},
+    step(1,t("اختار المادة ونوع الأسئلة","Pick subject and type"),el("label",{},t("المادة","Subject"),pick),el("label",{},t("نوع الأسئلة","Question type"),kind),
+      el("details",{},el("summary",{},t("تعليمات إضافية (اختياري)","Extra instructions (optional)")),note)),
+    step(2,t("انسخ الطلب وابعته لأي AI","Copy the prompt for any AI"),el("p",{class:"mute"},t("الصقه في ChatGPT أو Gemini ومعاه المحاضرة أو الأسئلة.","Paste it into ChatGPT or Gemini with your lecture.")),
+      btn(t("📋 انسخ الطلب","📋 Copy prompt"),()=>{if(copyNow(buildPrompt({...s,note:note.value},addKind)))fx("copy",t("اتنسخ","Copied"))},"btn sec big"))),
+    step(3,t("الصق الكود اللي رجعلك","Paste the returned code"),area,msg,add)));
+}
+/* الـ AI كتير بينسى يضاعف الـ backslash في المعادلات، فبنصلحها هنا */
+function fixSlashes(s){
+  return s.replace(/\\\\|\\"|\\\/|\\u[0-9a-fA-F]{4}|\\([a-zA-Z]+)|\\/g,(m,word)=>{
+    if(word===undefined)return m==="\\"?"\\\\":m;
+    if(word[0]==="n"&&!/^(nabla|ne|neq|nu|not|notin|ni|neg)$/.test(word))return m;
+    return "\\"+m;
+  });
+}
+function parseQuiz(raw){
+  const a=raw.indexOf("{"),b=raw.lastIndexOf("}");
+  if(a<0||b<a)throw new Error(t("مفيش كود. الصق كود الـ JSON كله.","No code found. Paste the whole JSON."));
+  let d;
+  try{d=JSON.parse(fixSlashes(raw.slice(a,b+1)))}catch(e){throw new Error(t("الكود فيه غلطة. ابعته للـ AI وقوله: صلّح الـ JSON ده. (","Broken code. Ask the AI to fix this JSON. (")+e.message+")")}
+  if(!d||!Array.isArray(d.questions)||!d.questions.length)throw new Error(t('الكود لازم يكون فيه "questions" وفيها سؤال واحد على الأقل.','The code needs a non-empty "questions" list.'));
+  const str=v=>v==null?"":String(v).trim();
+  const questions=d.questions.map((q,i)=>{
+    const fail=why=>{throw new Error(t("السؤال رقم ","Question ")+(i+1)+": "+why)};
+    if(!q||!str(q.question))fail(t("مفيش نص للسؤال.","Missing question text."));
+    const base={section:str(q.section),question:str(q.question),hint:str(q.hint),explanation:str(q.explanation)};
+    if(q.type==="essay"||!q.options){
+      const steps=[].concat(q.steps||[]).map(str).filter(Boolean),final=str(q.final||q.answer);
+      if(!steps.length&&!final)fail(t('السؤال المقالي محتاج "steps" أو "final".','An essay needs "steps" or "final".'));
+      return {type:"essay",...base,steps,final};
+    }
+    if(!Array.isArray(q.options)||q.options.length<2||q.options.length>8)fail(t("لازم من 2 لـ 8 اختيارات.","Needs 2 to 8 options."));
+    const options=q.options.map(str);
+    if(options.some(o=>!o))fail(t("فيه اختيار فاضي.","Empty option."));
+    const ans=str(q.answer);
+    let correct=options.findIndex(o=>o.toLowerCase()===ans.toLowerCase());
+    if(correct<0&&/^[A-Ha-h]$/.test(ans))correct=ans.toUpperCase().charCodeAt(0)-65;
+    if(correct<0||correct>=options.length)fail(t('الـ "answer" مش مطابقة لأي اختيار.','"answer" does not match any option.'));
+    return {...base,options,correct};
+  });
+  return {title:str(d.title)||t("كويز جديد","New quiz"),questions};
+}
+
+/* ===== حسابي والإعدادات والأدمن ===== */
+function setSetting(key,value){doc.settings={...settings(),[key]:value};saveDoc()}
+function accountPage(){
+  tab="account";route("account");
+  const s=settings();
+  const old=passField("current-password"),next=passField("new-password");
+  const admin=el("div",{});
+  const toggle=(key,title,about)=>el("label",{class:"switch"},el("span",{class:"grow"},el("b",{},title),el("span",{class:"mute"},about)),
+    el("input",{type:"checkbox",role:"switch",checked:s[key],onchange:e=>setSetting(key,e.target.checked)}));
+  const way=(value,em,title,about)=>btn([el("span",{class:"em"},em),el("span",{},el("b",{},title),el("br"),el("span",{class:"mute"},about))],()=>{setSetting("confirm",value);accountPage()},null,{"aria-pressed":String(s.confirm===value)});
+  const look=(key,value)=>{store.set(key,value);paint();accountPage()};
+  const colors={green:["#1f8a5b",t("أخضر","Green")],blue:["#2563c9",t("أزرق","Blue")],purple:["#7048c8",t("بنفسجي","Purple")],rose:["#c43d6b",t("روز","Rose")]};
+  show("account",accountPage,"",el("div",{class:"cols"},el("div",{},
+    el("section",{class:"card row",style:"flex-wrap:nowrap"},el("span",{class:"logo"},icon("user")),el("div",{class:"grow"},el("h2",{dir:"auto"},me.name),el("p",{dir:"ltr",class:"mute",style:"text-align:start"},me.phone))),
+    el("section",{class:"card"},el("h3",{},t("⚙️ طريقة الإجابة في المذاكرة","⚙️ How to answer in study mode")),
+      el("div",{class:"pick"},way(false,"⚡",t("إجابة على طول","Instant"),t("أول ما تضغط على الاختيار يتصحح","Graded as soon as you tap")),
+        way(true,"✅",t("تأكيد قبل الإرسال","Confirm first"),t("تختار، وبعدين تضغط «تأكيد الإجابة»","Pick, then press Confirm"))),
+      el("p",{class:"mute"},t("في الامتحان تقدر تغيّر أو تمسح إجابتك لحد ما تسلّم.","In exams you can change or clear answers until you submit."))),
+    ),el("div",{},
+    el("section",{class:"card"},el("h3",{},t("🎛️ إعدادات الكويز","🎛️ Quiz settings")),
+      toggle("shuffle",t("لخبطة ترتيب الاختيارات","Shuffle options"),t("بتتطبق على المحاولات الجديدة","Applies to new attempts")),
+      toggle("auto",t("انتقال تلقائي في الامتحان","Auto-advance in exams"),t("يروح للسؤال اللي بعده بعد ما تختار","Go to the next question after picking")),
+      toggle("timer",t("إظهار الوقت","Show timer"),t("عداد الوقت فوق الأسئلة","Elapsed time above questions")),
+      el("div",{class:"item"},el("div",{class:"grow"},el("b",{},t("اللغة","Language"))),btn(lang==="ar"?"English":"عربي",switchLang,"btn sec small"))),
+    el("section",{class:"card"},el("details",{},el("summary",{},t("🔑 تغيير الباسورد","🔑 Change password")),
+      me.role==="admin"&&el("p",{class:"note hintbox"},t("خلي الباسورد غير رقم تليفونك، عشان أي حد عارف رقمك ميدخلش كأدمن.","Use a password other than your phone number, so people who know it cannot sign in as admin.")),
+      el("div",{class:"stack"},el("label",{},t("الباسورد الحالي","Current password"),old.node),el("label",{},t("الباسورد الجديد","New password"),next.node),
+        btn(t("غيّر الباسورد","Change password"),async()=>{
+          try{const r=await call("password",{old:old.input.value,next:next.input.value});token=r.token;store.set("sq.token",token);old.input.value=next.input.value="";fx("ok",t("اتغير","Changed"))}catch(e){fault(e)}
+        },"btn big")))),
+    )),
+    admin,
+    el("section",{class:"card"},el("h3",{},t("🎨 الشكل","🎨 Appearance")),
+      el("div",{class:"swatches"},Object.entries(colors).map(([k,[c,n]])=>el("button",{type:"button",style:"background:"+c,"aria-label":n,title:n,"aria-pressed":String((store.get("sq.theme")||"green")===k),onclick:()=>look("sq.theme",k)}))),
+      el("label",{class:"switch"},el("span",{class:"grow"},el("b",{},t("الوضع الليلي","Dark mode")),el("span",{class:"mute"},t("أريح للعين بالليل","Easier on the eyes at night"))),
+        el("input",{type:"checkbox",role:"switch",checked:store.get("sq.dark")==="1",onchange:e=>look("sq.dark",e.target.checked?"1":null)}))),
+    btn(t("تسجيل خروج","Sign out"),async()=>{
+      if(!await ask(t("تسجل خروج؟","Sign out?"),t("خروج","Sign out"),true))return;
+      await flush();try{await call("logout")}catch(e){}signOut();
+    },"btn red big"),
+    el("div",{style:"height:12px"}));
+  if(me.role==="admin")adminPanel(admin);
+}
+let adminData=null;
+async function adminPanel(box){
+  if(adminData)drawAdmin(box,adminData);else box.replaceChildren(loading());
+  let data;
+  try{data=await call("users")}catch(e){return fault(e)}
+  if(JSON.stringify(data)!==JSON.stringify(adminData)){adminData=data;drawAdmin(box,data)}
+}
+function drawAdmin(box,data){
+  const act=async(name,arg,after)=>{try{const r=await call(name,arg);after(r)}catch(e){fault(e)}};
+  box.replaceChildren(
+    el("section",{class:"card"},el("h3",{},t("🛡️ المستخدمين","🛡️ Users")+" ("+data.users.length+")"),data.users.map(u=>el("div",{class:"item"},
+      el("div",{class:"grow"},el("b",{dir:"auto"},u.name),el("span",{dir:"ltr",class:"mute"},u.phone+" · "+u.quizzes+" quiz")),
+      btn(t("افتح","Open"),()=>userPage(u.id),"btn sec small")))),
+    el("section",{class:"card"},el("h3",{},t("📚 كل المواد (للأدمن بس)","📚 All subjects (admin only)")),data.subjects.map(s=>el("div",{class:"item"},el("div",{class:"grow"},el("b",{dir:"auto"},s.name)),el("div",{class:"row"},
+      btn(t("تعديل الاسم","Rename"),async()=>{const v=await askText(t("اسم المادة","Subject name"),s.name);if(v)act("editSubject",{id:s.id,name:v},()=>{const mine=subjects.find(x=>x.id===s.id);if(mine)mine.name=v;adminPanel(box)})},"btn sec small"),
+      btn(t("مسح","Delete"),async()=>{if(await ask(t("تمسح المادة من الموقع؟","Delete this subject?"),t("امسح","Delete"),true))act("deleteSubject",s.id,()=>{subjects=subjects.filter(x=>x.id!==s.id);adminPanel(box)})},"btn red small"))))));
+}
+
+async function userPage(id){
+  tab="account";
+  show("u-load"+id,()=>userPage(id),"",loading());
+  let u;
+  try{u=await call("userDetail",id)}catch(e){accountPage();return fault(e)}
+  const name=el("input",{dir:"auto",maxlength:40}),phone=el("input",{type:"tel",dir:"ltr"});name.value=u.name;phone.value=u.phone;
+  const run=async(action,arg,after)=>{try{const r=await call(action,arg);adminData=null;after(r)}catch(e){fault(e)}};
+  const openQuiz=async qid=>{try{const r=await call("getQuiz",qid);if(r.subject&&!subjects.some(x=>x.id===r.subject.id))subjects.push(r.subject);publicQuiz(r.quiz)}catch(e){fault(e)}};
+  const box=(title,rows)=>el("section",{class:"card"},el("h3",{},title),rows.length?rows:el("p",{class:"mute"},t("مفيش","None")));
+  show("u"+id,()=>userPage(id),"",titleBar(u.name,u.phone,accountPage),
+    el("section",{class:"card stack"},el("label",{},t("الاسم","Name"),name),el("label",{},t("رقم التليفون","Phone"),phone),
+      btn(t("حفظ","Save"),()=>run("editUser",{id,name:name.value,phone:phone.value},()=>{if(id===me.id){me.name=name.value.trim();keepCache()}userPage(id);fx("ok",t("اتحفظ","Saved"))}),"btn big"),
+      u.role!=="admin"&&el("div",{class:"row"},
+        btn(t("باسورد جديد","Reset password"),()=>run("resetPassword",id,p=>tell(t("ابعتله الباسورد ده","Send them this password"),p)),"btn sec small"),
+        btn(t("مسح الحساب","Delete account"),async()=>{if(await ask(t("تمسح الحساب وكل كويزاته؟","Delete account and quizzes?"),t("امسح","Delete"),true))run("deleteUser",id,accountPage)},"btn red small"))),
+    box(t("المواد","Classes"),u.subjects.map(x=>el("div",{class:"item"},el("b",{dir:"auto"},x.icon+" "+x.name)))),
+    box(t("الكويزات","Quizzes"),u.quizzes.map(q=>el("div",{class:"item"},el("b",{class:"grow",dir:"auto"},q.title+" ("+q.count+")"),btn(t("افتح","Open"),()=>openQuiz(q.id),"btn sec small")))),
+    box(t("آخر النتايج","Recent results"),u.results.map(r=>el("div",{class:"item"},el("span",{class:"grow",dir:"auto"},r.quiz+" · "+r.mode),el("b",{dir:"ltr"},r.score+"/"+r.total)))));
+}
+
+/* ===== Gemini ===== */
+function gemini(q){
+  const lines=[t("اشرحلي السؤال ده بالعربي المصري خطوة خطوة وببساطة، وخلي المصطلحات بالإنجليزي. اشرح ليه الإجابة صح، وليه الباقي غلط لو فيه اختيارات. ولو شايف إن الإجابة المكتوبة غلط قول بوضوح.",
+    "Explain this question step by step in simple English. Say why the answer is right and, if there are options, why the others are wrong. If the given answer looks wrong, say so clearly."),"",q.question];
+  if(isEssay(q))lines.push("",...q.steps.map((s,i)=>(i+1)+") "+s),q.final);
+  else lines.push("",...q.options.map((o,i)=>letter(i)+") "+o),"",t("الإجابة المكتوبة: ","Given answer: ")+q.options[q.correct]);
+  return el("a",{class:"btn sec small",href:"https:"+"/"+"/gemini.google.com/app",target:"_blank",rel:"noopener",onclick:()=>{
+    if(copyNow(lines.join("\n")))fx("copy",t("اتنسخ، الصقه في Gemini","Copied, paste it in Gemini"));
+  }},t("✨ اسأل Gemini","✨ Ask Gemini"));
+}
+
+/* ===== الحل ===== */
+function newAttempt(quiz){
+  return {aid:uid("a"),idx:0,answers:{},pick:{},vis:{},shown:{},seen:{},flag:{},time:0,done:false,orders:quiz.questions.map(q=>{
+    if(isEssay(q))return [];
+    const o=q.options.map((_,i)=>i);
+    const isTF=q.options.length===2&&/^(true|false|صح|غلط|خطأ)$/i.test(q.options[0].trim());
+    if(!isTF&&settings().shuffle)for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}
+    return o;
+  })};
+}
+async function start(quiz,mode,fresh){
+  let p=prog(quiz.id,mode);
+  if(p&&p.orders.length!==quiz.questions.length){p=null}
+  if(fresh||!p){
+    if(p&&!p.done&&answered(quiz,p)&&!await ask(t("هتمسح المحاولة الحالية وتبدأ من الأول. متأكد؟","This erases the current attempt. Continue?"),t("ابدأ من الأول","Restart"),true))return;
+    p=newAttempt(quiz);(db.progress[quiz.id]=db.progress[quiz.id]||{})[mode]=p;saveProg(quiz,mode);
+  }
+  for(const k of ["pick","vis","shown","seen","flag"])p[k]=p[k]||{};
+  if(!quiz.temp)store.set("sq.last",JSON.stringify({id:quiz.id,mode}));
+  p.time=p.time||0;
+  seen="";p.done?results(quiz,mode):question(quiz,mode);
+}
+/* عداد الوقت: بيعد بس وشاشة السؤال مفتوحة */
+let ticking=null;
+setInterval(()=>{
+  if(!ticking||view!=="quiz"||document.hidden)return;
+  ticking.time++;
+  const n=document.getElementById("clock");if(n)n.textContent=mmss(ticking.time);
+},1000);
+function log(quiz,mode){
+  const p=prog(quiz.id,mode);
+  if(!quiz.temp&&mcqCount(quiz))call("logResult",{id:p.aid,subject:subjectOf(quiz.sid).name,quiz:quiz.title,mode:mode,score:score(quiz,p),total:mcqCount(quiz)}).catch(()=>{});
+}
+const stepBox=(text,i)=>el("div",{class:"note"},el("span",{class:"tag"},t("خطوة ","Step ")+(i+1)),rtl("div",text));
+const finalBox=q=>[q.final&&el("div",{class:"ans good",style:"margin-top:10px"},el("b",{},t("الإجابة النهائية","Final answer")),rtl("div",q.final)),q.explanation&&rtl("div",q.explanation,"note")];
+function flagButton(quiz,mode,i,redraw){
+  const p=prog(quiz.id,mode);
+  return btn(p.flag[i]?t("🚩 متعلّم للمراجعة","🚩 Marked for review"):t("🏳️ راجعه بعدين","🏳️ Review later"),()=>{p.flag[i]=!p.flag[i];saveProg(quiz,mode);redraw()},p.flag[i]?"btn red small":"btn sec small",{"aria-pressed":String(Boolean(p.flag[i]))});
+}
+/* أزرق = اتحل، أصفر = عديت عليه من غير حل، أبيض = لسه */
+function chip(quiz,p,j,onclick){
+  let c="chip";
+  if(isDone(quiz.questions[j],p,j))c+=" done";else if(p.vis[j]&&j!==p.idx)c+=" skip";
+  if(p.flag[j])c+=" flag";
+  if(j===p.idx)c+=" cur";
+  return btn(String(j+1),onclick,c);
+}
+const legend=()=>el("div",{class:"legend"},[["done",t("اتحل","Solved")],["skip",t("اتساب","Skipped")],["",t("لسه","Not seen")],["flag",t("للمراجعة","Review")]].map(([c,n])=>el("span",{},el("i",{class:c}),n)));
+function question(quiz,mode){
+  const p=prog(quiz.id,mode),i=p.idx,q=quiz.questions[i],total=quiz.questions.length,set=settings();
+  const study=mode==="study",chosen=p.answers[i],essay=isEssay(q);
+  const locked=study&&!essay&&chosen!==undefined,needConfirm=study&&!essay&&set.confirm&&!locked;
+  ticking=p;
+  if(!quiz.temp)route("quiz",{id:quiz.id,mode});
+  if(!p.vis[i]||(essay&&!p.seen[i])){p.vis[i]=true;if(essay)p.seen[i]=true;saveProg(quiz,mode)}
+  const redraw=()=>{saveProg(quiz,mode);question(quiz,mode)};
+  const go=j=>{p.idx=j;redraw()};
+  const answer=orig=>{
+    p.answers[i]=orig;delete p.pick[i];redraw();
+    if(study){
+      const right=orig===q.correct;fx(right?"ok":"no",right?t("برافو عليك","Well done"):t("ركّز في الشرح","Check the explanation"));
+      if(!right)app.querySelector(".opt.bad").classList.add("shake");
+    }
+  };
+  const hint=q.hint&&study&&!locked?btn(t("💡 تلميح","💡 Hint"),e=>{const box=rtl("div",q.hint,"note hintbox");app.querySelector("#hintslot").replaceChildren(box);typeset(box);e.currentTarget.remove()},"btn sec small"):null;
+  let body,clear=null;
+  if(essay){
+    const n=p.shown[i]||0,all=q.steps.length+1,open=n>=all;
+    body=study?[q.steps.slice(0,n).map(stepBox),open&&finalBox(q),
+      !open&&el("div",{class:"tools"},btn(n<q.steps.length?t("👣 اظهر الخطوة ","👣 Show step ")+(n+1)+" / "+q.steps.length:t("🏁 الإجابة النهائية","🏁 Final answer"),()=>{p.shown[i]=n+1;redraw()},"btn small"),
+        btn(t("الحل كله","Full solution"),()=>{p.shown[i]=all;redraw()},"btn sec small"))]
+      :[el("div",{class:"note"},t("حل السؤال ده في ورقة. الحل هيظهر بعد ما تسلّم.","Solve this on paper. The solution appears after you submit."))];
+  }else{
+    body=p.orders[i].map((orig,pos)=>{
+      let cls="opt";
+      if(locked){if(orig===q.correct)cls+=" good";else if(orig===chosen)cls+=" bad"}
+      else if(orig===(needConfirm?p.pick[i]:chosen))cls+=" sel";
+      return btn([el("b",{},letter(pos)),el("span",{class:"grow"},parts(q.options[orig]))],()=>{
+        if(needConfirm){p.pick[i]=orig;redraw();return}
+        if(study)return answer(orig);
+        answer(orig);
+        if(set.auto&&i<total-1){const at=seen;setTimeout(()=>{if(seen===at&&p.idx===i)go(i+1)},350)}
+      },cls,{disabled:locked,dir:dirOf(q.options[orig]),"aria-pressed":String(orig===chosen)});
+    });
+    if(!study&&chosen!==undefined)clear=btn(t("✕ امسح إجابتي","✕ Clear my answer"),()=>{delete p.answers[i];redraw()},"btn sec small");
+  }
+  const after=[
+    locked&&el("div",{},el("div",{class:chosen===q.correct?"okt":"not"},chosen===q.correct?t("✓ إجابة صح","✓ Correct"):t("✗ إجابة غلط","✗ Wrong")),q.explanation&&rtl("div",q.explanation,"note")),
+    el("div",{id:"hintslot"}),
+    el("div",{class:"tools"},hint,clear,flagButton(quiz,mode,i,()=>question(quiz,mode)),(locked||(essay&&study&&(p.shown[i]||0)>q.steps.length))&&gemini(q))];
+  const finish=()=>{
+    const all=quiz.questions.map((_,j)=>j);
+    const solved=all.filter(j=>isDone(quiz.questions[j],p,j)).length;
+    const skipped=all.filter(j=>!isDone(quiz.questions[j],p,j)&&p.vis[j]).length;
+    sheet(close=>[el("h2",{},study?t("تنهي المذاكرة؟","Finish studying?"):t("تسلّم الامتحان؟","Submit the exam?")),
+      el("p",{style:"margin:0"},t("حليت "+solved+" · سبت "+skipped+" · لسه "+(total-solved-skipped),solved+" solved · "+skipped+" skipped · "+(total-solved-skipped)+" not seen")),
+      el("div",{class:"chips"},all.map(j=>chip(quiz,p,j,()=>{close();go(j)}))),legend(),
+      btn(study?t("إنهاء وعرض النتيجة","Finish"):t("✅ سلّم الامتحان","✅ Submit"),()=>{close();p.done=true;saveProg(quiz,mode);log(quiz,mode);results(quiz,mode);fx("ok",t("خلصت","Done"))},"btn big"),
+      btn(t("ارجع أكمّل","Keep going"),close,"btn sec big")]);
+  };
+  const map=()=>sheet(close=>[el("h3",{},t("كل الأسئلة","All questions")),el("div",{class:"chips"},quiz.questions.map((_,j)=>chip(quiz,p,j,()=>{close();go(j)}))),legend(),
+    btn(study?t("إنهاء وعرض النتيجة","Finish"):t("سلّم الامتحان","Submit exam"),()=>{close();finish()},"btn big")]);
+  const leave=()=>{saveProg(quiz,mode);flush();ticking=null;subjectPage(quiz.sid);fx("ok",t("تقدمك محفوظ","Progress saved"))};
+  const last=i===total-1,done=answered(quiz,p);
+  const strip=el("div",{class:"strip"},quiz.questions.map((_,j)=>chip(quiz,p,j,()=>go(j))));
+  let main;
+  if(needConfirm&&p.pick[i]!==undefined)main=btn(t("✅ تأكيد الإجابة","✅ Confirm answer"),()=>answer(p.pick[i]),"btn");
+  else if(last)main=btn(study?t("إنهاء","Finish"):t("سلّم الامتحان","Submit exam"),finish,"btn");
+  else main=btn(isDone(q,p,i)?t("التالي","Next"):t("تخطّي","Skip"),()=>go(i+1),"btn");
+  show(quiz.id+mode+i,()=>question(quiz,mode),"quiz",
+    el("div",{class:"qtop"},
+      el("div",{class:"row"},btn([icon("x"),t("خروج","Exit")],leave,"exit"),
+        el("div",{class:"info"},el("b",{},t("سؤال "+(i+1)+" من "+total,"Question "+(i+1)+" of "+total)),el("small",{dir:"auto"},(study?t("📖 مذاكرة · ","📖 Study · "):t("📝 امتحان · ","📝 Exam · "))+quiz.title)),
+        set.timer&&el("span",{class:"clock",id:"clock"},mmss(p.time)),
+        btn(icon("grid"),map,"iconbtn",{"aria-label":t("كل الأسئلة","All questions")})),
+      el("div",{class:"meter"},el("i",{style:"width:"+(done/total*100)+"%"})),strip),
+    el("div",{class:"qlayout"},el("section",{class:"card"},
+      el("div",{class:"row",style:"gap:6px"},el("span",{class:"tag"},essay?t("سؤال مقالي","Essay"):t("اختياري","Multiple choice")),q.section&&el("span",{class:"tag blue",dir:"auto"},q.section)),
+      txt("div",q.question,"q"),body,after),
+      el("aside",{class:"side card"},el("h3",{},t("كل الأسئلة","All questions")),el("div",{class:"chips"},quiz.questions.map((_,j)=>chip(quiz,p,j,()=>go(j)))),legend(),
+        btn(study?t("إنهاء وعرض النتيجة","Finish"):t("سلّم الامتحان","Submit exam"),finish,"btn sec big"),
+        el("p",{class:"mute keys"},t("الكيبورد: 1-4 للاختيار · الأسهم للتنقل · Enter للزرار الرئيسي","Keyboard: 1-4 to pick · arrows to move · Enter for the main button")))),
+    el("div",{class:"qbar"},el("div",{},btn(t("السابق","Previous"),()=>go(i-1),"btn sec prev",{disabled:i===0}),main)));
+  const cur=strip.querySelector(".cur"),a=cur.getBoundingClientRect(),b=strip.getBoundingClientRect();
+  strip.scrollLeft+=a.left+a.width/2-(b.left+b.width/2);
+}
+
+/* تدريب على الأسئلة اللي غلطت فيها بس، من غير ما يأثر على نتيجتك المحفوظة */
+function practise(quiz,questions){
+  start({...quiz,id:quiz.id+"-wrong",temp:true,title:t("غلطاتي: ","My mistakes: ")+quiz.title.replace(/^(غلطاتي|My mistakes): /,""),questions},"study",true);
+}
+
+/* كل الغلطات والمتعلّم للمراجعة في المادة (الامتحان بيتحسب بعد التسليم بس) */
+const mistakes=sid=>inSubject(sid).flatMap(quiz=>{
+  const tries=["study","exam"].map(m=>[m,prog(quiz.id,m)]).filter(([m,p])=>p&&p.orders.length===quiz.questions.length&&(m==="study"||p.done));
+  return quiz.questions.filter((q,i)=>tries.some(([,p])=>(p.flag&&p.flag[i])||(!isEssay(q)&&p.answers[i]!==undefined&&p.answers[i]!==q.correct)));
+});
+
+/* ===== النتيجة والأخطاء ===== */
+function results(quiz,mode){
+  const p=prog(quiz.id,mode),total=mcqCount(quiz),ok=score(quiz,p),pct=total?Math.round(ok/total*100):0;
+  ticking=null;
+  if(!quiz.temp)route("quiz",{id:quiz.id,mode});
+  const items=quiz.questions.map((q,i)=>({q,i}));
+  const skipped=items.filter(x=>!isEssay(x.q)&&p.answers[x.i]===undefined).length;
+  const wrong=items.filter(x=>isEssay(x.q)?p.flag[x.i]:p.answers[x.i]!==x.q.correct||p.flag[x.i]);
+  const essays=items.filter(x=>isEssay(x.q)&&!p.flag[x.i]);
+  const redraw=()=>{const y=scrollY;results(quiz,mode);scrollTo(0,y)};
+  const card=({q,i})=>{
+    const c=p.answers[i];
+    const body=isEssay(q)?[q.steps.map(stepBox),finalBox(q)]
+      :[c===undefined?el("div",{class:"note hintbox",style:"margin:0 0 8px"},t("سبت السؤال ده","You skipped this")):c!==q.correct&&el("div",{class:"ans bad",dir:dirOf(q.options[c])},"✗ ",parts(q.options[c])),
+        el("div",{class:"ans good",dir:dirOf(q.options[q.correct])},"✓ ",parts(q.options[q.correct])),q.explanation&&rtl("div",q.explanation,"note")];
+    return el("section",{class:"card",id:"r"+i},el("span",{class:"tag"},t("سؤال ","Question ")+(i+1)),txt("div",q.question,"q"),body,el("div",{class:"tools"},flagButton(quiz,mode,i,redraw),gemini(q)));
+  };
+  const dot=({q,i})=>btn(String(i+1),()=>{const n=document.getElementById("r"+i);if(n)n.scrollIntoView({behavior:"smooth"})},
+    "chip "+(isEssay(q)?"done":p.answers[i]===undefined?"skip":p.answers[i]===q.correct?"good":"bad")+(p.flag[i]?" flag":""));
+  const stat=(n,label)=>el("div",{class:"stat"},el("b",{},String(n)),el("span",{},label));
+  show("res"+quiz.id+mode,()=>results(quiz,mode),"",
+    titleBar(quiz.title,mode==="study"?t("📖 مذاكرة","📖 Study"):t("📝 امتحان","📝 Exam"),()=>subjectPage(quiz.sid)),
+    el("div",{class:"reslayout"},el("section",{class:"card center summary"},
+      total?el("div",{class:"ring",style:"--p:"+pct},el("div",{},el("div",{class:"score"},ok+" / "+total),el("div",{class:"mute"},pct+"%"))):el("p",{},t("خلصت الأسئلة المقالي 👏","You finished the essay questions 👏")),
+      total?el("h3",{},pct>=85?t("ممتاز! 🎉","Excellent! 🎉"):pct>=60?t("كويس، راجع الغلطات 💪","Good, review the mistakes 💪"):t("محتاج مراجعة، متزعلش 📚","Needs review, keep going 📚")):null,
+      el("div",{class:"stats"},stat(ok,t("صح","Right")),stat(total-ok-skipped,t("غلط","Wrong")),stat(skipped,t("متساب","Skipped")),stat(mmss(p.time),t("الوقت","Time"))),
+      el("div",{class:"chips"},items.map(dot)),
+      btn(t("🔄 حل من الأول","🔄 Try again"),()=>start(quiz,mode,true),"btn big",{style:"margin-top:14px"}),
+      wrong.length?btn(t("🎯 حل الغلطات بس","🎯 Practise mistakes only")+" ("+wrong.length+")",()=>practise(quiz,wrong.map(x=>x.q)),"btn sec big",{style:"margin-top:10px"}):null),
+    el("div",{},
+    wrong.length?el("h2",{style:"margin:6px 0 10px"},t("راجع دول","To review")):null,wrong.map(card),
+    essays.length?el("h2",{style:"margin:6px 0 10px"},t("حلول المقالي","Essay solutions")):null,essays.map(card),
+      !wrong.length&&!essays.length?empty("🌟",t("مفيش حاجة تتراجع.","Nothing to review.")):null)));
+}
+document.addEventListener("keydown",e=>{
+  if(view!=="quiz"||e.ctrlKey||e.metaKey||e.altKey||document.querySelector(".scrim"))return;
+  const opts=app.querySelectorAll(".opt"),n="12345678".indexOf(e.key),press=s=>{const b=app.querySelector(s);if(b)b.click()};
+  if(n>=0&&opts[n])opts[n].click();
+  else if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
+    if((e.key==="ArrowLeft")===(lang==="ar")){const c=app.querySelector(".side .chip.cur"),nx=c&&c.nextElementSibling;if(nx)nx.click()}
+    else press(".qbar .prev");
+    e.preventDefault();
+  }else if(e.key==="Enter"&&!(e.target.closest&&e.target.closest("button,a")))press(".qbar .btn:last-child");
+});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+window.addEventListener("load",()=>typeset(app));
+paint();flush();boot();
 </script>
 </body>
 </html>
