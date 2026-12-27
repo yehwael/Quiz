@@ -2,12 +2,12 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1f8a5b">
 <title>كويز المذاكرة</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.png">
-<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png?v=2">
+<link rel="apple-touch-icon" href="icon.png?v=2">
 <script>try{const r=document.documentElement;r.dataset.theme=localStorage.getItem("sq.theme")||"green";if(localStorage.getItem("sq.dark")==="1")r.dataset.dark="1"}catch(e){}</script>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css" media="print" onload="this.media='all'">
@@ -321,6 +321,12 @@ body.land{padding:0!important}body.land main{max-width:1120px;padding:20px}
 .sr{opacity:0;transform:translateY(28px);transition:opacity .6s var(--ease),transform .6s var(--ease)}.sr.in{opacity:1;transform:none}
 .icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px;max-height:260px;overflow-y:auto}.icons button{height:52px;font-size:26px;border:2px solid var(--bd);border-radius:14px;background:var(--card)}.icons button[aria-pressed=true]{border-color:var(--g);background:var(--light)}
 @media(prefers-reduced-motion:reduce){.sr{opacity:1;transform:none}}
+html,body{touch-action:pan-x pan-y}
+@media(max-width:899px){.tabs .navx{display:none}}
+.appbar h1,.tabs .brand{cursor:pointer}
+.veil{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:20px;background:#0b1a1255;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);touch-action:none;cursor:wait}
+.veilbox{display:flex;flex-direction:column;align-items:center;gap:12px;background:var(--card);border-radius:22px;padding:22px 30px;min-width:180px;text-align:center;box-shadow:0 14px 40px #0004}
+.spin2{width:46px;height:46px;border:5px solid var(--track);border-top-color:var(--g);border-radius:50%;animation:spin .8s linear infinite}
 </style>
 </head>
 <body>
@@ -353,7 +359,32 @@ const json=(k,d)=>{try{return JSON.parse(store.get(k))||d}catch(e){return d}};
 let token=store.get("sq.token"),me=null,doc=null,subjects=[],db={quizzes:{},progress:{}};
 let changes=0;
 const READS=["boot","browse","getQuiz","users","userDetail","suggest"];
-async function call(name,arg){
+/* شاشة الانتظار: طول ما في طلب شغال مفيش أي حاجة تانية تتضغط */
+let locks=0,veil=null;
+function lock(label){
+  if(!locks++){
+    if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+    veil=el("div",{class:"veil",role:"alert","aria-busy":"true"},el("div",{class:"veilbox"},el("i",{class:"spin2"}),el("b",{},label)));
+    document.body.append(veil);
+  }
+  let done=false;
+  return ()=>{if(done)return;done=true;if(!--locks)veil.remove()};
+}
+window.addEventListener("keydown",e=>{if(locks){e.preventDefault();e.stopImmediatePropagation()}},true);
+/* الطلبات اللي المستخدم بيستناها. الحفظ التلقائي للحل والتحديث في الخلفية مش منها */
+const WAITS={
+  login:["بيسجل دخولك…","Signing in…"],signup:["بنعمل الحساب…","Creating account…"],logout:["بيسجل خروج…","Signing out…"],
+  password:["بيغيّر الباسورد…","Changing password…"],saveDoc:["بيحفظ…","Saving…"],createSubject:["بيضيف المادة…","Adding class…"],
+  saveQuiz:["بيحفظ الكويز…","Saving quiz…"],deleteQuiz:["بيمسح الكويز…","Deleting quiz…"],publish:["بيحدّث النشر…","Updating…"],
+  getQuiz:["بيفتح الكويز…","Opening quiz…"],userDetail:["بيفتح الحساب…","Opening account…"],editUser:["بيحفظ…","Saving…"],
+  resetPassword:["بيعمل باسورد جديد…","Resetting password…"],deleteUser:["بيمسح الحساب…","Deleting account…"],
+  editSubject:["بيعدّل المادة…","Updating class…"],deleteSubject:["بيمسح المادة…","Deleting class…"]
+};
+async function call(name,arg,quiet){
+  const unlock=WAITS[name]&&!quiet?lock(t(...WAITS[name])):null;
+  try{return await request(name,arg)}finally{if(unlock)unlock()}
+}
+async function request(name,arg){
   const fail=(code,detail)=>{const e=new Error((ERRORS[code]?t(...ERRORS[code]):code)+(code==="server"&&detail?": "+detail:""));e.code=code;throw e};
   if(!READS.includes(name))changes++;
   let r;
@@ -393,7 +424,13 @@ function flush(){
 }
 document.addEventListener("visibilitychange",()=>{if(document.hidden){flush();keepCache()}});
 window.addEventListener("online",()=>flush());
-const saveDoc=()=>{keepCache();return call("saveDoc",doc).catch(fault)};
+let quietSave=Promise.resolve();
+const saveDoc=quiet=>{
+  keepCache();
+  const job=call("saveDoc",doc,quiet).then(()=>true,e=>{fault(e);return false});
+  if(quiet)quietSave=job;
+  return job;
+};
 const saveProg=(quiz,mode)=>{if(!quiz.temp){put(quiz.id+":"+mode,prog(quiz.id,mode));keepLater()}};
 
 /* نسخة من البيانات على الجهاز عشان الموقع يفتح على طول */
@@ -539,19 +576,23 @@ function chrome(){
   document.getElementById("bar").hidden=view!=="";
   const nav=document.getElementById("nav");nav.hidden=view!==""||!me;
   const extra=me&&doc?mySubjects().filter(x=>!archived().includes(x.id)):[];
-  nav.replaceChildren(el("div",{class:"navx brand"},t("🎓 كويز المذاكرة","🎓 Study Quiz")),...[["home","book",t("موادي","Subjects"),home],["browse","people",t("المشاركات","Shared"),browsePage],["add","plus",t("كويز جديد","New quiz"),()=>addPage()],["account","user",t("حسابي","Account"),accountPage]].map(([id,ic,name,fn])=>
+  nav.replaceChildren(el("div",{class:"navx brand",onclick:goHome},t("🎓 كويز المذاكرة","🎓 Study Quiz")),...[["home","book",t("موادي","Subjects"),goHome],["browse","people",t("المشاركات","Shared"),browsePage],["add","plus",t("كويز جديد","New quiz"),()=>addPage()],["account","user",t("حسابي","Account"),accountPage]].map(([id,ic,name,fn])=>
     btn([el("i",{},icon(ic)),name],fn,null,{"aria-selected":String(tab===id)})),
     el("p",{class:"navx"},t("موادك","Your classes")),...extra.map(x=>btn([el("i",{style:"background:"+colorOf(x.id)}),el("span",{dir:"auto"},x.name)],()=>subjectPage(x.id),"navx")));
 }
 function switchLang(){lang=lang==="ar"?"en":"ar";store.set("sq.lang",lang);seen="";current()}
 document.getElementById("lang").onclick=switchLang;
-async function reload(){
-  if(!token||!me)return location.reload();
-  if("serviceWorker" in navigator)navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{});
-  if(tab==="browse")browsePage();
-  if(await refresh())fx("ok",t("اتحدث","Updated"));
+/* ريلود للصفحة كلها ويفتح على الهوم */
+async function goHome(){
+  if(locks)return;
+  lock(t("بيحدّث…","Reloading…"));
+  await quietSave;
+  keepCache();keepDirty();route("home");
+  try{sessionStorage.setItem("sq.reloading","1")}catch(e){}
+  location.reload();
 }
-logo.onclick=reload;
+logo.onclick=goHome;
+document.querySelector("#bar h1").onclick=goHome;
 function paint(){
   const r=document.documentElement;
   r.dataset.theme=store.get("sq.theme")||"green";
@@ -646,15 +687,20 @@ function loginPage(isNew,keep){
     }},fold,el("label",{},t("رقم التليفون","Phone number"),el("div",{class:"field"},icon("phone"),phone)),el("label",{},t("الباسورد","Password"),pass.node),msg,go)));
 }
 async function boot(){
+  let reloading=false;
+  try{reloading=sessionStorage.getItem("sq.reloading")==="1";sessionStorage.removeItem("sq.reloading")}catch(e){}
   if(!token)return landing();
   const cached=json(CACHE,null);
   if(cached){apply(cached);resume()}else show("load",boot,"",loading());
-  await refresh();
+  const unlock=reloading?lock(t("بيحدّث…","Reloading…")):null;
+  const ok=await refresh();
+  if(unlock){unlock();if(ok)fx("ok",t("اتحدث","Updated"))}
 }
 let refreshing=null;
 function refresh(){
   return refreshing||(refreshing=(async()=>{
     logo.classList.add("spin");
+    const used=token;
     try{
       for(let n=0;n<3&&token;n++){
         await flush();
@@ -667,7 +713,7 @@ function refresh(){
         return true;
       }
     }catch(e){
-      if(e.code==="auth")signOut();
+      if(e.code==="auth"){if(used===token)signOut()}
       else if(!me)show("fail",boot,"",el("div",{class:"stack"},el("div",{class:"warn"},e.message),btn(t("حاول تاني","Retry"),boot,"btn big")));
       else setSync("err");
     }finally{logo.classList.remove("spin");refreshing=null}
@@ -792,7 +838,7 @@ function home(){
     el("div",{class:"hello"},el("h2",{dir:"auto"},t("أهلاً ","Hi ")+me.name+" 👋"),
       el("div",{class:"stats"},stat(mine.length,t("مادة","Classes")),stat(quizzes.length,t("كويز","Quizzes")),stat(scores.length?Math.round(scores.reduce((a,b)=>a+b,0)/scores.length*100)+"%":"–",t("متوسطك","Average")),stat(mine.reduce((n,s)=>n+mistakes(s.id).length,0),t("للمراجعة","To review")))),
     lastCard(),
-    el("div",{class:"head"},el("h2",{},t("موادي","My classes")),el("div",{class:"row"},old?btn("📦 "+old,showArchive,"btn sec small"):null,btn(t("➕ إضافة مادة","➕ Add class"),addSubject,"btn small"))),
+    el("div",{class:"head"},el("h2",{},t("موادي","My classes")),el("div",{class:"row"},old?btn(t("📦 الأرشيف","📦 Archive")+" ("+old+")",showArchive,"btn sec small"):null,btn(t("➕ إضافة مادة","➕ Add class"),addSubject,"btn small"))),
     mine.length>3?search:null,
     mine.length?el("div",{class:"grid"},cards):empty("📚",t("ضيف أول مادة ليك.","Add your first class.")));
 }
@@ -904,7 +950,7 @@ function publicQuiz(quiz){
   const keep=()=>{
     doc.saved.push(quiz.id);
     if(!doc.subjects.includes(quiz.sid))doc.subjects.push(quiz.sid);
-    saveDoc();subjectPage(quiz.sid);fx("ok",t("بقى عندك","Added to your list"));
+    subjectPage(quiz.sid);saveDoc().then(ok=>ok&&fx("ok",t("بقى عندك","Added to your list")));
   };
   /* لو مضافهوش لقائمته يتشال من الذاكرة لما يرجع */
   const back=()=>{if(!doc.saved.includes(quiz.id)&&quiz.owner!==me.id)delete db.quizzes[quiz.id];browsePage()};
@@ -969,7 +1015,7 @@ function addPage(sid){
   const s=subjectOf(addSid),options=mine.some(x=>x.id===addSid)?mine:[s,...mine];
   const pick=el("select",{onchange:e=>addPage(e.target.value)},options.map(x=>el("option",{value:x.id,selected:x.id===addSid},x.name)));
   const kind=el("select",{onchange:e=>{addKind=e.target.value}},Object.entries(kinds()).map(([v,n])=>el("option",{value:v,selected:v===addKind},n)));
-  const note=el("textarea",{dir:"auto",onchange:e=>{doc.notes[addSid]=e.target.value;saveDoc()}});
+  const note=el("textarea",{dir:"auto",onchange:e=>{doc.notes[addSid]=e.target.value;saveDoc(true)}});
   note.value=doc.notes[addSid]!==undefined?doc.notes[addSid]:s.note||"";
   const area=el("textarea",{class:"code",placeholder:'{ "title": "...", "questions": [ ... ] }',"aria-label":t("كود الكويز","Quiz code")});
   const msg=el("div",{role:"alert"});
@@ -1056,7 +1102,8 @@ function accountPage(){
       me.role==="admin"&&el("p",{class:"note hintbox"},t("خلي الباسورد غير رقم تليفونك، عشان أي حد عارف رقمك ميدخلش كأدمن.","Use a password other than your phone number, so people who know it cannot sign in as admin.")),
       el("div",{class:"stack"},el("label",{},t("الباسورد الحالي","Current password"),old.node),el("label",{},t("الباسورد الجديد","New password"),next.node),
         btn(t("غيّر الباسورد","Change password"),async()=>{
-          try{const r=await call("password",{old:old.input.value,next:next.input.value});token=r.token;store.set("sq.token",token);old.input.value=next.input.value="";fx("ok",t("اتغير","Changed"))}catch(e){fault(e)}
+          const unlock=lock(t(...WAITS.password));
+          try{await flush();const r=await call("password",{old:old.input.value,next:next.input.value});token=r.token;store.set("sq.token",token);old.input.value=next.input.value="";unlock();fx("ok",t("الباسورد اتغير","Password changed"))}catch(e){unlock();fault(e)}
         },"btn big")))),
     )),
     admin,
@@ -1066,7 +1113,8 @@ function accountPage(){
         el("input",{type:"checkbox",role:"switch",checked:store.get("sq.dark")==="1",onchange:e=>look("sq.dark",e.target.checked?"1":null)}))),
     btn(t("تسجيل خروج","Sign out"),async()=>{
       if(!await ask(t("تسجل خروج؟","Sign out?"),t("خروج","Sign out"),true))return;
-      await flush();try{await call("logout")}catch(e){}signOut();
+      const unlock=lock(t(...WAITS.logout));
+      await flush();try{await call("logout")}catch(e){}unlock();signOut();
     },"btn red big"),
     el("div",{style:"height:12px"}));
   if(me.role==="admin")adminPanel(admin);
@@ -1303,6 +1351,8 @@ document.addEventListener("keydown",e=>{
     e.preventDefault();
   }else if(e.key==="Enter"&&!(e.target.closest&&e.target.closest("button,a")))press(".qbar .btn:last-child");
 });
+/* آيفون بيتجاهل منع الزوم اللي في الـ viewport */
+for(const n of ["gesturestart","gesturechange"])document.addEventListener(n,e=>e.preventDefault(),{passive:false});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 window.addEventListener("load",()=>typeset(app));
 paint();flush();boot();

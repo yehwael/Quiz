@@ -1,5 +1,5 @@
-// بيحفظ ملفات الموقع على الجهاز عشان يفتح على طول، ويجيب الجديد في الخلفية
-var CACHE = 'quiz-v6';
+// الصفحة نفسها بتيجي من النت الأول (ولو مفيش نت أو بطيء من الجهاز)، وباقي الملفات من الجهاز على طول
+var CACHE = 'quiz-v7';
 var CDN = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com'];
 
 self.addEventListener('install', function (e) {
@@ -24,7 +24,9 @@ self.addEventListener('fetch', function (e) {
       });
       if (!hit) return fresh;
       e.waitUntil(fresh.catch(function () {}));
-      return hit;
+      if (req.mode !== 'navigate') return hit;
+      var slow = new Promise(function (done) { setTimeout(function () { done(hit); }, 3000); });
+      return Promise.race([fresh.then(function (res) { return res.ok ? res : hit; }, function () { return hit; }), slow]);
     });
   }));
 });

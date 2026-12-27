@@ -1,6 +1,6 @@
 {
-  "name": "quiz",
-  "short_name": "Quiz",
+  "name": "كويز المذاكرة",
+  "short_name": "كويزاتي",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -8,5 +8,5 @@
   "lang": "ar",
   "background_color": "#2e7d4f",
   "theme_color": "#2e7d4f",
-  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
+  "icons": [{ "src": "icon.png?v=2", "sizes": "512x512", "type": "image/png" }]
 }
