@@ -18,7 +18,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light;scrollbar-width:none}
 ::-webkit-scrollbar{width:0;height:0;display:none}
-[hidden]{display:none!important}
+[hidden]:not(#nav,#bar,#sync){display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:Cairo,"Segoe UI",Tahoma,Arial,sans-serif;font-size:15px;line-height:1.7;overflow-x:hidden}
 button{font:inherit;cursor:pointer;color:inherit;touch-action:manipulation;transition:transform .15s,background-color .2s,color .2s,border-color .2s,box-shadow .2s}
 button:active:not(:disabled){transform:scale(.97)}
@@ -367,6 +367,22 @@ body:has(.savebar) main{padding-bottom:200px}
 .tabs button[aria-selected=true],.tabs button[aria-selected=true] i{background:none!important;box-shadow:none!important}
 .tabs button{transition:color .35s,transform .15s}
 @media(min-width:900px){.navpill{border-radius:14px;background:#ffffff24;box-shadow:inset 0 0 0 1px #fff3}}
+/* ===== الانسيابية: أي حاجة بتظهر أو بتختفي ===== */
+.ghost{position:fixed;margin:0!important;overflow:hidden;z-index:24;pointer-events:none;background:var(--bg);animation:gone .28s ease forwards}
+.ghost,.ghost *{transition:none!important}.ghost *{animation:none!important}
+body.auth .ghost,body.land .ghost{background:var(--bg)}
+#nav,#bar,#sync{transition:opacity .3s,display .3s allow-discrete}
+#nav[hidden],#bar[hidden],#sync[hidden],.sync:not([data-s=err]){display:none;opacity:0}
+@starting-style{#nav:not([hidden]),#bar:not([hidden]),.sync[data-s=err]{opacity:0}}
+.warn,.note,.ans,.okt,.not,#hintslot>*,.sheet [role=status]>*,.cards>.card,.cards>div,.icons button{animation:rise .35s var(--ease) both}
+.leave{animation:gone .22s ease forwards!important;pointer-events:none}
+html{interpolate-size:allow-keywords}
+details::details-content{height:0;overflow:hidden;transition:height .35s var(--ease),content-visibility .35s allow-discrete}
+details[open]::details-content{height:auto}
+body,.card,.kc,.tabs,.appbar,.qbar,.qtop,input,select,textarea,.chip,.opt,.mode,.iconbtn,.pillbtn,.switch input{transition:background-color .3s,border-color .3s,color .3s,box-shadow .3s,transform .25s var(--ease),opacity .25s}
+.switch input::after{transition:right .25s var(--ease)}
+.meter i{transition:width .5s var(--ease)}
+@media(prefers-reduced-motion:reduce){.ghost{display:none}details::details-content{transition:none}}
 </style>
 </head>
 <body>
@@ -692,9 +708,27 @@ function paint(){
   if((draft.dark!==undefined?draft.dark:store.get("sq.dark")==="1"))r.dataset.dark="1";else delete r.dataset.dark;
   document.querySelector('meta[name=theme-color]').content=getComputedStyle(r).getPropertyValue("--card").trim();
 }
+/* نسخة من القديم بتختفي بالتدريج فوق الجديد */
+function ghost(){
+  if(!app.firstChild||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  document.querySelectorAll(".ghost").forEach(n=>n.remove());
+  const r=app.getBoundingClientRect(),g=app.cloneNode(true);
+  g.removeAttribute("id");g.querySelectorAll("[id]").forEach(n=>n.removeAttribute("id"));
+  g.querySelectorAll("input[type=radio]").forEach(n=>n.removeAttribute("name"));
+  g.classList.remove("enter");g.classList.add("ghost");g.setAttribute("aria-hidden","true");g.inert=true;
+  Object.assign(g.style,{top:r.top+"px",left:r.left+"px",width:r.width+"px",height:Math.max(0,innerHeight-r.top)+"px",maxWidth:"none"});
+  document.body.append(g);setTimeout(()=>g.remove(),300);
+}
+/* إخفاء وإظهار بنعومة (البحث) */
+function reveal(n,on){
+  clearTimeout(n.hideTimer);
+  if(on){n.classList.remove("leave");n.hidden=false}
+  else if(!n.hidden){n.classList.add("leave");n.hideTimer=setTimeout(()=>{n.hidden=true;n.classList.remove("leave")},220)}
+}
 function show(key,redo,kind,...nodes){
   const fresh=key!==seen,sameQuiz=view==="quiz"&&kind==="quiz";seen=key;current=redo;view=kind;
   if(fresh)closeSheet();
+  ghost();
   app.replaceChildren(...nodes.flat(Infinity).filter(Boolean));
   typeset(app);chrome();if(me)keepLater();
   app.classList.remove("enter");
@@ -832,7 +866,7 @@ const ICONSET="📘 كتاب book|📐 رياضيات هندسه math|➗ جبر
 function pickIcon(name){
   let pick="📘";
   const grid=el("div",{class:"icons"},ICONSET.map(([i,k])=>btn(i,e=>{pick=i;for(const b of grid.children)b.setAttribute("aria-pressed",String(b===e.currentTarget))},null,{title:k,"aria-label":k,"data-k":k,"aria-pressed":String(i===pick)})));
-  const find=el("input",{placeholder:t("🔎 دور: رياضيات، برمجة، طب…","🔎 Search: math, code, medicine…"),oninput:()=>{const q=norm(find.value);for(const b of grid.children)b.hidden=!norm(b.dataset.k).includes(q)}});
+  const find=el("input",{placeholder:t("🔎 دور: رياضيات، برمجة، طب…","🔎 Search: math, code, medicine…"),oninput:()=>{const q=norm(find.value);for(const b of grid.children)reveal(b,norm(b.dataset.k).includes(q))}});
   sheet(close=>[el("h3",{dir:"auto"},t("اختار أيقونة لـ ","Pick an icon for ")+name),find,grid,btn(t("اعمل المادة","Create class"),async e=>{
     const b=e.currentTarget;b.disabled=true;
     try{
@@ -924,7 +958,7 @@ function home(){
   const scores=quizzes.flatMap(q=>["study","exam"].map(m=>prog(q.id,m)).filter(p=>p&&p.done&&mcqCount(q)).map(p=>score(q,p)/mcqCount(q)));
   const stat=(n,label)=>el("div",{class:"stat"},el("b",{},String(n)),el("span",{},label));
   const cards=mine.map(classCard);
-  const search=el("input",{dir:"auto",placeholder:t("🔎 دور في موادك","🔎 Search your classes"),"aria-label":t("بحث","Search"),style:"margin-bottom:16px",oninput:e=>{const q=norm(e.target.value);for(const c of cards)c.hidden=!c.dataset.q.includes(q)}});
+  const search=el("input",{dir:"auto",placeholder:t("🔎 دور في موادك","🔎 Search your classes"),"aria-label":t("بحث","Search"),style:"margin-bottom:16px",oninput:e=>{const q=norm(e.target.value);for(const c of cards)reveal(c,c.dataset.q.includes(q))}});
   show("home",home,"",
     el("div",{class:"hello"},el("h2",{dir:"auto"},t("أهلاً ","Hi ")+me.name+" 👋"),
       el("div",{class:"stats"},stat(mine.length,t("مادة","Classes")),stat(quizzes.length,t("كويز","Quizzes")),stat(scores.length?Math.round(scores.reduce((a,b)=>a+b,0)/scores.length*100)+"%":"–",t("متوسطك","Average")),stat(mine.reduce((n,s)=>n+mistakes(s.id).length,0),t("للمراجعة","To review")))),
