@@ -312,6 +312,15 @@ body.land{padding:0!important}body.land main{max-width:1120px;padding:20px}
  .tabs button.navx i{width:10px;height:10px;border-radius:4px;flex:none}
  .tabs button.navx span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
+.enter>*{animation:rise .35s var(--ease) both}@keyframes rise{from{opacity:.35;transform:translateY(8px)}}
+.btn.busy:disabled{opacity:1;cursor:wait}.spin1{width:18px;height:18px;border:3px solid #fff6;border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+.sec2{padding:48px 0;border-top:1px solid var(--bd)}.sec2>h2{font-size:clamp(24px,3.5vw,34px);text-align:center;margin-bottom:8px}.sec2>p{text-align:center;color:var(--mut);margin:0 0 26px}
+.split{display:grid;gap:26px;align-items:center}@media(min-width:800px){.split{grid-template-columns:1fr 1fr}}
+.code1{direction:ltr;text-align:left;background:#10231c;color:#bff0d6;border-radius:18px;padding:18px;font:13px/1.8 Consolas,monospace;white-space:pre-wrap;margin:0}
+.cta{text-align:center;color:#fff;border-radius:28px;padding:44px 20px;margin:30px 0;background:linear-gradient(120deg,var(--gd),var(--g))}.cta .btn{background:#fff;color:var(--gd);border-color:#fff}
+.sr{opacity:0;transform:translateY(28px);transition:opacity .6s var(--ease),transform .6s var(--ease)}.sr.in{opacity:1;transform:none}
+.icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px;max-height:260px;overflow-y:auto}.icons button{height:52px;font-size:26px;border:2px solid var(--bd);border-radius:14px;background:var(--card)}.icons button[aria-pressed=true]{border-color:var(--g);background:var(--light)}
+@media(prefers-reduced-motion:reduce){.sr{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -530,7 +539,7 @@ function chrome(){
   document.getElementById("bar").hidden=view!=="";
   const nav=document.getElementById("nav");nav.hidden=view!==""||!me;
   const extra=me&&doc?mySubjects().filter(x=>!archived().includes(x.id)):[];
-  nav.replaceChildren(el("div",{class:"navx brand"},t("🎓 كويز المذاكرة","🎓 Study Quiz")),...[["home","book",t("موادي","Subjects"),home],["browse","people",t("الناس","Community"),browsePage],["add","plus",t("كويز جديد","New quiz"),()=>addPage()],["account","user",t("حسابي","Account"),accountPage]].map(([id,ic,name,fn])=>
+  nav.replaceChildren(el("div",{class:"navx brand"},t("🎓 كويز المذاكرة","🎓 Study Quiz")),...[["home","book",t("موادي","Subjects"),home],["browse","people",t("المشاركات","Shared"),browsePage],["add","plus",t("كويز جديد","New quiz"),()=>addPage()],["account","user",t("حسابي","Account"),accountPage]].map(([id,ic,name,fn])=>
     btn([el("i",{},icon(ic)),name],fn,null,{"aria-selected":String(tab===id)})),
     el("p",{class:"navx"},t("موادك","Your classes")),...extra.map(x=>btn([el("i",{style:"background:"+colorOf(x.id)}),el("span",{dir:"auto"},x.name)],()=>subjectPage(x.id),"navx")));
 }
@@ -550,12 +559,12 @@ function paint(){
   document.querySelector('meta[name=theme-color]').content=getComputedStyle(r).getPropertyValue("--card").trim();
 }
 function show(key,redo,kind,...nodes){
-  const fresh=key!==seen;seen=key;current=redo;view=kind;
+  const fresh=key!==seen,sameQuiz=view==="quiz"&&kind==="quiz";seen=key;current=redo;view=kind;
   if(fresh)closeSheet();
   app.replaceChildren(...nodes.flat(Infinity).filter(Boolean));
   typeset(app);chrome();if(me)keepLater();
   app.classList.remove("enter");
-  if(fresh){void app.offsetWidth;app.classList.add("enter");scrollTo(0,0)}
+  if(fresh){if(!sameQuiz){void app.offsetWidth;app.classList.add("enter")}scrollTo(0,0)}
 }
 const empty=(emoji,text,...more)=>el("div",{class:"card center stack"},el("div",{style:"font-size:40px"},emoji),el("p",{style:"margin:0"},text),more);
 const loading=()=>el("div",{role:"status","aria-label":t("بحمّل","Loading")},el("div",{class:"skel"}),el("div",{class:"skel"}));
@@ -579,6 +588,8 @@ function landing(){
   const go=n=>()=>loginPage(n);
   const card=(em,title,text)=>el("div",{class:"kc"},el("span",{class:"feat"},em),el("h3",{},title),el("p",{class:"mute"},text));
   const demo=(c,l,x)=>el("div",{class:"opt "+c,dir:"ltr"},el("b",{},l),el("span",{},x));
+  const sec=(title,sub,body)=>el("section",{class:"sec2 sr"},el("h2",{},title),el("p",{},sub),body);
+  const faq=(q,a)=>el("details",{class:"card"},el("summary",{},q),el("p",{class:"mute"},a));
   show("land",landing,"land",
     el("div",{class:"lnav"},el("b",{},t("🎓 كويز المذاكرة","🎓 Study Quiz")),btn(lang==="ar"?"EN":"ع",switchLang,"pillbtn"),btn(t("تسجيل دخول","Sign in"),go(false),"btn sec small")),
     el("div",{class:"lhero"},el("div",{},el("h1",{},t("حوّل محاضرتك لـ","Turn your lecture into a "),el("em",{},t("كويز","quiz"))),
@@ -587,7 +598,24 @@ function landing(){
       el("div",{class:"card demo","aria-hidden":"true"},el("p",{class:"q",dir:"ltr"},"What does a central bank control?"),demo("bad","A","Tourism"),demo("good","B","Money supply"),demo("","C","Imports only"))),
     el("div",{class:"grid"},card("🤖",t("الأسئلة من محاضرتك","Questions from your lecture"),t("انسخ الطلب لأي AI والصق النتيجة.","Copy the prompt into any AI, paste the result.")),
       card("🎯",t("غلطاتك في مكان واحد","Your mistakes in one place"),t("راجعها لكل مادة بضغطة.","Review them per class in one tap.")),
-      card("🗂️",t("رتّب موادك","Organise your classes"),t("ألوان وأرشيف وإخفاء وتثبيت.","Colours, archive, hide and pin."))));
+      card("🗂️",t("رتّب موادك","Organise your classes"),t("ألوان وأرشيف وإخفاء وتثبيت.","Colours, archive, hide and pin."))),
+    sec(t("إزاي بتعمل كويز؟","How to make a quiz"),t("أربع خطوات ومن غير ما تكتب سؤال بإيدك","Four steps, no typing questions"),el("div",{class:"grid"},
+      card("1️⃣",t("ضيف مادتك","Add your class"),t("اكتب اسمها واختار أيقونة.","Name it and pick an icon.")),card("2️⃣",t("انسخ الطلب","Copy the prompt"),t("جاهز ومتظبط على مادتك ونوع الأسئلة.","Tailored to your class and question type.")),
+      card("3️⃣",t("ابعته للـ AI","Send it to an AI"),t("ومعاه المحاضرة أو الشيت.","Along with your lecture or sheet.")),card("4️⃣",t("الصق وابدأ","Paste and start"),t("الموقع يراجع الشكل ويعمل الكويز.","The site validates it and builds the quiz.")))),
+    sec(t("الـ AI بيكتب، وإنت بتذاكر","AI writes, you study"),t("اختياري ومقالي ومسائل بمعادلات","MCQ, essays and maths with equations"),el("div",{class:"split"},
+      el("pre",{class:"code1"},'{\n  "question": "What is OMO?",\n  "options": ["Open Market Operations", "..."],\n  "answer": "A",\n  "hint": "...",\n  "explanation": "..."\n}'),
+      el("div",{class:"stack"},card("💡",t("تلميح من غير حرق","Hints, no spoilers"),t("لما تقف في سؤال.","When you get stuck.")),card("✨",t("اسأل Gemini","Ask Gemini"),t("ينسخلك السؤال جاهز للشرح.","Copies the question ready to explain."))))),
+    sec(t("ذاكر أو امتحن","Study or take an exam"),t("نفس الكويز بطريقتين","One quiz, two ways"),el("div",{class:"grid"},
+      card("📖",t("مذاكرة","Study"),t("أخضر للصح وأحمر للغلط مع الشرح على طول.","Green or red with an explanation right away.")),card("📝",t("امتحان","Exam"),t("إجاباتك بالأزرق والنتيجة بعد التسليم.","Answers stay blue until you submit.")),card("🔖",t("راجع بعدين","Review later"),t("علّم السؤال وارجعله.","Flag it and come back.")))),
+    sec(t("انشرها لصحابك","Share with friends"),t("الكويز خاص لحد ما تنشره","A quiz is private until you publish it"),el("div",{class:"grid"},
+      card("🌍",t("انشر بضغطة","Publish in one tap"),t("من خيارات الكويز، وتلغي النشر وقت ما تحب.","From quiz options; unpublish any time.")),card("🤝",t("المشاركات","Shared quizzes"),t("دور باسم المادة أو صاحب الكويز.","Search by class or author.")),card("➕",t("ضيفه عندك","Add to yours"),t("كويز صاحبك يبقى في موادك بتقدمك إنت.","Keep a friend’s quiz with your own progress.")))),
+    sec(t("أسئلة متكررة","Questions"),"",el("div",{class:"stack"},
+      faq(t("الموقع بفلوس؟","Is it free?"),t("لا، مجاني.","Yes, it is free.")),faq(t("تقدمي بيتحفظ؟","Is progress saved?"),t("أيوه، على حسابك، وتكمل من أي جهاز.","Yes, on your account, across devices.")),
+      faq(t("مين يشوف كويزاتي؟","Who sees my quizzes?"),t("الطلبة التانيين مش بيشوفوها إلا لو نشرتها. أدمن الموقع يقدر يشوف الحسابات والكويزات.","Other students only if you publish. The site admin can see accounts and quizzes.")))),
+    el("div",{class:"cta sr"},el("h2",{},t("جاهز تقفل المادة؟","Ready to ace it?")),el("p",{},t("اعمل أول كويز ليك دلوقتي.","Make your first quiz now.")),btn(t("ابدأ مجاناً","Start free"),go(true),"btn")),
+    el("p",{class:"mute center"},t("كويز المذاكرة · 2026","Study Quiz · 2026")));
+  const seenIt=new IntersectionObserver(list=>list.forEach(x=>{if(x.isIntersecting){x.target.classList.add("in");seenIt.unobserve(x.target)}}),{threshold:.08});
+  app.querySelectorAll(".sr").forEach(x=>seenIt.observe(x));
 }
 function loginPage(isNew,keep){
   keep=keep||{};let fresh=Boolean(isNew);
@@ -603,14 +631,18 @@ function loginPage(isNew,keep){
     tabs.forEach((b,i)=>b.setAttribute("aria-selected",String(Boolean(i)===n)));
   }
   mode(fresh);
+  fetch(API,{mode:"no-cors"}).catch(()=>{}); /* يصحّي السيرفر وإنت بتكتب */
   show("login",()=>loginPage(fresh,{phone:phone.value,name:name.value}),"auth",
     el("div",{class:"hero"},btn(t("→ الرئيسية","← Home"),landing,"pillbtn"),el("div",{class:"mark"},icon("cap")),el("h1",{},t("كويز المذاكرة","Study Quiz")),el("p",{},t("ذاكر، امتحن نفسك، واعرف غلطاتك","Study, test, learn from mistakes"))),
     el("div",{class:"authcard"},seg,el("form",{onsubmit:async e=>{
-      e.preventDefault();go.disabled=true;
+      e.preventDefault();go.disabled=true;go.classList.add("busy");msg.className="";msg.textContent="";
+      const label=el("span",{},fresh?t("بنعمل الحساب…","Creating account…"):t("بيسجل دخولك…","Signing in…"));go.replaceChildren(el("i",{class:"spin1"}),label);
+      const slow=setTimeout(()=>label.textContent=t("بنجهز موادك…","Preparing your classes…"),2000);
       try{
         const r=await call(fresh?"signup":"login",{phone:phone.value,name:name.value,password:pass.input.value});
-        token=r.token;store.set("sq.token",token);store.set(CACHE,null);await boot();
-      }catch(err){go.disabled=false;msg.className="warn";msg.textContent=err.message}
+        token=r.token;store.set("sq.token",token);store.set(CACHE,null);
+        if(r.boot){apply(r.boot);keepCache();home()}else await boot();
+      }catch(err){go.disabled=false;go.classList.remove("busy");mode(fresh);msg.className="warn";msg.textContent=err.message}finally{clearTimeout(slow)}
     }},fold,el("label",{},t("رقم التليفون","Phone number"),el("div",{class:"field"},icon("phone"),phone)),el("label",{},t("الباسورد","Password"),pass.node),msg,go)));
 }
 async function boot(){
@@ -659,6 +691,21 @@ function resume(){
 /* ===== المواد ===== */
 const norm=s=>String(s).toLowerCase().replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[^a-z0-9ء-ي]+/g,"");
 const mySubjects=()=>doc.subjects.map(id=>subjects.find(s=>s.id===id)).filter(Boolean);
+const ICONSET="📘 كتاب book|📐 رياضيات هندسه math|➗ جبر حساب algebra|📊 احصاء statistics|📈 اقتصاد economics|💰 محاسبه فلوس finance|💼 ادارة business|⚖️ قانون law|⚡ كهربا electric|🔌 دوائر circuits|🔋 طاقه energy|💻 برمجه computer code|🖥️ حاسب pc|🤖 ذكاء روبوت ai|🌐 شبكات internet|🗄️ داتا database|🔐 امن security|⚙️ ميكانيكا mechanical|🔧 ورشه workshop|🏗️ مدني انشاءات civil|🏛️ عمارة تاريخ architecture history|🚗 عربيات cars|✈️ طيران aviation|🚀 فضاء space|🧪 كيميا chemistry|⚗️ معمل lab|🔬 ابحاث علوم science|🧬 وراثه احياء biology|🌱 بيئه زراعه environment|🌍 جغرافيا geography|🔭 فلك astronomy|🧲 فيزيا physics|🦺 سلامه safety|🩺 طب medicine|💊 صيدله pharmacy|🦷 اسنان dentistry|🧠 نفس psychology|❤️ تمريض nursing|🗣️ لغه محادثه language|🔤 انجليزي english|📜 عربي ادب arabic|🕌 دين religion|🎨 فن رسم art|🎵 موسيقى music|📷 تصوير photo|🎬 اعلام media|📣 تسويق marketing|🏃 رياضه sport|🍳 طبخ سياحه cooking|✏️ تصميم design".split("|").map(x=>{const i=x.indexOf(" ");return [x.slice(0,i),x.slice(i+1)]});
+function pickIcon(name){
+  let pick="📘";
+  const grid=el("div",{class:"icons"},ICONSET.map(([i,k])=>btn(i,e=>{pick=i;for(const b of grid.children)b.setAttribute("aria-pressed",String(b===e.currentTarget))},null,{title:k,"aria-label":k,"data-k":k,"aria-pressed":String(i===pick)})));
+  const find=el("input",{placeholder:t("🔎 دور: رياضيات، برمجة، طب…","🔎 Search: math, code, medicine…"),oninput:()=>{const q=norm(find.value);for(const b of grid.children)b.hidden=!norm(b.dataset.k).includes(q)}});
+  sheet(close=>[el("h3",{dir:"auto"},t("اختار أيقونة لـ ","Pick an icon for ")+name),find,grid,btn(t("اعمل المادة","Create class"),async e=>{
+    const b=e.currentTarget;b.disabled=true;
+    try{
+      const s=await call("createSubject",{name,icon:pick});
+      if(!subjects.some(x=>x.id===s.id))subjects.push(s);
+      if(!doc.subjects.includes(s.id))doc.subjects.push(s.id);
+      close();home();fx("ok",t("المادة اتضافت","Class added"));
+    }catch(err){close();fault(err)}
+  },"btn big")]);
+}
 function addSubject(){
   const input=el("input",{dir:"auto",maxlength:100,placeholder:t("مثلاً: Mathematics 3","e.g. Mathematics 3"),autocomplete:"off"});
   const out=el("div",{class:"stack",role:"status"});
@@ -685,7 +732,7 @@ function addSubject(){
         hits.length?el("b",{},t("هل تقصد دي؟","Did you mean?")):null,
         ...hits.map(s=>el("div",{class:"item"},el("div",{class:"grow"},el("b",{dir:"auto"},s.icon+" "+s.name),s.code&&el("p",{class:"mute",dir:"ltr"},s.code)),
           doc.subjects.includes(s.id)?el("span",{class:"tag"},t("عندك بالفعل","Already added")):btn(t("أيوه، هي دي","Yes, add it"),e=>create(s.name,e.currentTarget),"btn small"))),
-        exact?null:btn((hits.length?t("لأ، اعمل مادة جديدة: ","No, create: "):t("اعمل مادة: ","Create: "))+name,e=>create(name,e.currentTarget),hits.length?"btn sec big":"btn big")
+        exact?null:btn((hits.length?t("لأ، اعمل مادة جديدة: ","No, create: "):t("اعمل مادة: ","Create: "))+name,()=>pickIcon(name),hits.length?"btn sec big":"btn big")
       ].filter(Boolean));
     };
     input.oninput=()=>{turn++;out.replaceChildren();clearTimeout(wait);wait=setTimeout(search,500)};
@@ -848,7 +895,7 @@ async function browsePage(){
       btn(t("افتح","Open"),e=>open(x.id,e.currentTarget),"btn small"))));
     if(!hits.length)out.append(empty("🔍",list.length?t("مفيش نتايج.","No results."):t("مفيش كويزات منشورة لسه.","No published quizzes yet.")));
   }
-  show("browse-list",browsePage,"",el("div",{class:"title"},el("div",{class:"grow"},el("h2",{},t("كويزات الناس","Community quizzes")),el("p",{class:"mute"},t("الكويزات اللي أصحابها نشروها","Quizzes their owners published")))),search,out);
+  show("browse-list",browsePage,"",el("div",{class:"title"},el("div",{class:"grow"},el("h2",{},t("الناس شاركت إيه؟","What people shared")),el("p",{class:"mute"},t("الكويزات اللي أصحابها نشروها","Quizzes their owners published")))),search,out);
   render();
 }
 function publicQuiz(quiz){

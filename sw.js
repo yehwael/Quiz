@@ -1,5 +1,5 @@
 // بيحفظ ملفات الموقع على الجهاز عشان يفتح على طول، ويجيب الجديد في الخلفية
-var CACHE = 'quiz-v5';
+var CACHE = 'quiz-v6';
 var CDN = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com'];
 
 self.addEventListener('install', function (e) {
