@@ -311,7 +311,7 @@ body.land{padding:0!important}body.land main{max-width:1120px;padding:20px}
  .tabs button.navx i{width:10px;height:10px;border-radius:4px;flex:none}
  .tabs button.navx span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
-.enter>*{animation:rise .35s var(--ease) both}@keyframes rise{from{opacity:.35;transform:translateY(8px)}}
+.enter>*{animation:rise .45s var(--ease) both}@keyframes rise{from{opacity:0;transform:translateY(12px)}}
 .btn.busy:disabled{opacity:1;cursor:wait}.spin1{width:18px;height:18px;border:3px solid #fff6;border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
 .sec2{padding:48px 0;border-top:1px solid var(--bd)}.sec2>h2{font-size:clamp(24px,3.5vw,34px);text-align:center;margin-bottom:8px}.sec2>p{text-align:center;color:var(--mut);margin:0 0 26px}
 .split{display:grid;gap:26px;align-items:center}@media(min-width:800px){.split{grid-template-columns:1fr 1fr}}
@@ -362,6 +362,11 @@ body:has(.savebar) main{padding-bottom:200px}
  main .page-actions.stack .btn.big{flex:0 0 auto;width:auto;min-width:230px;min-height:44px;font-size:14.5px}
  .page-actions{justify-content:center;margin-top:8px}
 }
+/* علامة الاختيار بتتزحلق بين أزرار التنقل */
+.navpill{position:absolute;z-index:-1;border-radius:99px;background:var(--light);pointer-events:none;transition:left .45s var(--ease),top .45s var(--ease),width .45s var(--ease),height .45s var(--ease)}
+.tabs button[aria-selected=true],.tabs button[aria-selected=true] i{background:none!important;box-shadow:none!important}
+.tabs button{transition:color .35s,transform .15s}
+@media(min-width:900px){.navpill{border-radius:14px;background:#ffffff24;box-shadow:inset 0 0 0 1px #fff3}}
 </style>
 </head>
 <body>
@@ -632,6 +637,19 @@ let tab="home",seen="",current=()=>home(),view="auth";
 const logo=document.getElementById("logo");
 document.body.append(document.getElementById("sync"));
 logo.append(icon("cap"));
+const navPill=el("span",{class:"navpill","aria-hidden":"true"});
+let navSig="",pillPlaced=false;
+function movePill(){
+  const nav=document.getElementById("nav"),b=nav.querySelector("[aria-selected=true]");
+  if(nav.hidden||!b)return;
+  /* في الموبايل حوالين الأيقونة، وفي الكمبيوتر حوالين الزرار كله */
+  const n=innerWidth<900?b.querySelector("i"):b;
+  if(!pillPlaced)navPill.style.transition="none";
+  Object.assign(navPill.style,{left:n.offsetLeft+"px",top:n.offsetTop+"px",width:n.offsetWidth+"px",height:n.offsetHeight+"px"});
+  if(!pillPlaced){void navPill.offsetWidth;navPill.style.transition="";pillPlaced=true}
+}
+window.addEventListener("resize",movePill);
+if(document.fonts)document.fonts.ready.then(movePill);
 function chrome(){
   document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
   document.getElementById("title").textContent=t("كويز المذاكرة","Study Quiz");
@@ -643,9 +661,15 @@ function chrome(){
   document.getElementById("bar").hidden=view!=="";
   const nav=document.getElementById("nav");nav.hidden=view!==""||!me;
   const extra=me&&doc?mySubjects().filter(x=>!archived().includes(x.id)):[];
-  nav.replaceChildren(el("div",{class:"navx brand",onclick:goHome},t("🎓 كويز المذاكرة","🎓 Study Quiz")),...[["home","book",t("موادي","Subjects"),goHome],["browse","people",t("المشاركات","Shared"),browsePage],["add","plus",t("كويز جديد","New quiz"),()=>addPage()],["account","user",t("حسابي","Account"),accountPage]].map(([id,ic,name,fn])=>
-    btn([el("i",{},icon(ic)),name],id==="home"?goHome:()=>guard(fn),null,{"aria-selected":String(tab===id)})),
+  const sig=JSON.stringify([lang,extra.map(x=>[x.id,x.name,colorOf(x.id)])]);
+  if(sig!==navSig){
+    navSig=sig;
+    nav.replaceChildren(navPill,el("div",{class:"navx brand",onclick:goHome},t("🎓 كويز المذاكرة","🎓 Study Quiz")),...[["home","book",t("موادي","Subjects"),goHome],["browse","people",t("المشاركات","Shared"),browsePage],["add","plus",t("كويز جديد","New quiz"),()=>addPage()],["account","user",t("حسابي","Account"),accountPage]].map(([id,ic,name,fn])=>
+    btn([el("i",{},icon(ic)),name],id==="home"?goHome:()=>guard(fn),null,{"data-tab":id})),
     el("p",{class:"navx"},t("موادك","Your classes")),...extra.map(x=>btn([el("i",{style:"background:"+colorOf(x.id)}),el("span",{dir:"auto"},x.name)],()=>guard(()=>subjectPage(x.id)),"navx")));
+  }
+  for(const b of nav.querySelectorAll("[data-tab]"))b.setAttribute("aria-selected",String(tab===b.dataset.tab));
+  movePill();
 }
 function switchLang(){lang=lang==="ar"?"en":"ar";store.set("sq.lang",lang);seen="";current()}
 document.getElementById("lang").onclick=switchLang;
