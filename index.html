@@ -661,7 +661,10 @@ function movePill(){
   /* في الموبايل حوالين الأيقونة، وفي الكمبيوتر حوالين الزرار كله */
   const n=innerWidth<900?b.querySelector("i"):b;
   if(!pillPlaced)navPill.style.transition="none";
-  Object.assign(navPill.style,{left:n.offsetLeft+"px",top:n.offsetTop+"px",width:n.offsetWidth+"px",height:n.offsetHeight+"px"});
+  /* الزرار وهو متداس بيبقى هو المرجع للقياس على التليفون، فبنجمع المسافات لحد الشريط نفسه */
+  let x=0,y=0;
+  for(let e=n;e&&e!==nav;e=e.offsetParent){x+=e.offsetLeft;y+=e.offsetTop}
+  Object.assign(navPill.style,{left:x+"px",top:y+"px",width:n.offsetWidth+"px",height:n.offsetHeight+"px"});
   if(!pillPlaced){void navPill.offsetWidth;navPill.style.transition="";pillPlaced=true}
 }
 window.addEventListener("resize",movePill);
