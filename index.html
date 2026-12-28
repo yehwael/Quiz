@@ -383,6 +383,7 @@ body,.card,.kc,.tabs,.appbar,.qbar,.qtop,input,select,textarea,.chip,.opt,.mode,
 .switch input::after{transition:right .25s var(--ease)}
 .meter i{transition:width .5s var(--ease)}
 @media(prefers-reduced-motion:reduce){.ghost{display:none}details::details-content{transition:none}}
+.still,.still *{animation:none!important;transition:none!important}
 </style>
 </head>
 <body>
@@ -449,7 +450,8 @@ async function request(name,arg){
   const stop=new AbortController(),limit=setTimeout(()=>stop.abort(),45000);
   try{
     /* من غير headers عشان الطلب يعدي من دومين جيت هاب لجوجل */
-    const res=await fetch(API,{method:"POST",body:JSON.stringify({name,token,arg:arg===undefined?null:arg}),signal:stop.signal});
+    const body=JSON.stringify({name,token,arg:arg===undefined?null:arg});
+    const res=await fetch(API,{method:"POST",body,signal:stop.signal,keepalive:name==="saveProgress"&&body.length<15000});
     r=await res.json();
   }catch(e){fail("net")}finally{clearTimeout(limit)}
   if(r.err)fail(r.err,r.detail);
@@ -464,7 +466,7 @@ function setSync(s){
 }
 function put(key,value){
   dirty.set(key,value===null?null:JSON.stringify(value));keepDirty();
-  setSync("saving");clearTimeout(timer);timer=setTimeout(flush,1200);
+  setSync("saving");clearTimeout(timer);timer=setTimeout(flush,500);
 }
 let sending=null;
 function flush(){
@@ -713,6 +715,9 @@ function paint(){
   const icon=document.querySelector('link[rel=icon]');
   const color=getComputedStyle(r).getPropertyValue("--g").trim();
   icon.href=icon.href.replace(/%23[0-9a-fA-F]{6}/g,"%23"+color.slice(1));
+  /* ملف التثبيت وأيقونته على حسب اللون */
+  const man=document.querySelector('link[rel=manifest]'),want="manifest-"+r.dataset.theme+".webmanifest";
+  if(man.getAttribute("href")!==want){man.setAttribute("href",want);document.querySelector('link[rel=apple-touch-icon]').setAttribute("href","icon-"+r.dataset.theme+".png")}
   document.querySelector('meta[name=theme-color]').content=getComputedStyle(r).getPropertyValue("--card").trim();
 }
 /* نسخة من القديم بتختفي بالتدريج فوق الجديد */
@@ -732,10 +737,12 @@ function reveal(n,on){
   if(on){n.classList.remove("leave");n.hidden=false}
   else if(!n.hidden){n.classList.add("leave");n.hideTimer=setTimeout(()=>{n.hidden=true;n.classList.remove("leave")},220)}
 }
+let silent=false;
 function show(key,redo,kind,...nodes){
   const fresh=key!==seen,sameQuiz=view==="quiz"&&kind==="quiz";seen=key;current=redo;view=kind;
   if(fresh)closeSheet();
-  ghost();
+  if(!silent)ghost();
+  app.classList.toggle("still",silent);
   app.replaceChildren(...nodes.flat(Infinity).filter(Boolean));
   typeset(app);chrome();if(me)keepLater();
   app.classList.remove("enter");
@@ -851,6 +858,67 @@ function refresh(){
     }finally{vanish(line);refreshing=null}
     return false;
   })());
+}
+
+/* مزامنة صامتة بين الأجهزة: من غير خط تحميل ولا حركة، ومفيش أي رسم لو مفيش جديد */
+let pulling=false,lastTouch=Date.now();
+const stamp=()=>JSON.stringify([doc,subjects,Object.values(db.quizzes),db.progress],(k,v)=>k==="time"?0:v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort()):v);
+const busy=()=>locks||pending||saving||dirty.size||refreshing||leaving||document.querySelector(".scrim:not(.out)")||(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
+async function pull(){
+  if(pulling||!token||!me||document.hidden||busy())return;
+  pulling=true;
+  try{
+    const before=changes,used=token,d=await call("boot",undefined,true);
+    if(before!==changes||used!==token||busy())return;
+    const was=stamp(),open=ticking,oldDb=db,oldMe=me,oldDoc=doc,oldSubjects=subjects;
+    ticking=null;apply(d);ticking=open;
+    if(stamp()===was){db=oldDb;me=oldMe;doc=oldDoc;subjects=oldSubjects;return}
+    if(view==="quiz"&&open){
+      let r={};try{r=JSON.parse(sessionStorage.getItem("sq.route"))||{}}catch(e){}
+      const quiz=db.quizzes[r.id],p=quiz&&prog(r.id,r.mode);
+      const old=((oldDb.progress[r.id])||{})[r.mode];
+      if(!p||!old||!fits(quiz,p)){db=oldDb;return}
+      for(const k of ["pick","vis","shown","seen","flag"])p[k]=p[k]||{};
+      p.time=Math.max(p.time||0,open.time||0);
+      const flat=x=>JSON.stringify([x.aid,x.idx,x.answers,x.flag,x.shown,x.done]);
+      const moved=flat(p)!==flat(old);
+      ticking=p;keepCache();
+      if(moved){const y=scrollY;silent=true;p.done?results(quiz,r.mode):question(quiz,r.mode);silent=false;scrollTo(0,y)}
+      return;
+    }
+    keepCache();
+    if(view===""&&!document.querySelector("#app input:not([type=checkbox]):not([type=radio]), #app textarea")){const y=scrollY;silent=true;current();silent=false;scrollTo(0,y)}
+  }catch(e){if(e.code==="auth")signOut()}
+  finally{pulling=false;silent=false}
+}
+for(const n of ["pointerdown","keydown","scroll"])window.addEventListener(n,()=>lastTouch=Date.now(),{passive:true});
+setInterval(()=>{if(Date.now()-lastTouch<300000)pull()},15000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){lastTouch=Date.now();flush().then(pull)}});
+window.addEventListener("focus",()=>pull());
+window.addEventListener("pagehide",()=>flush());
+
+/* ===== التثبيت على الموبايل باللون اللي تختاره ===== */
+let installEvent=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvent=e});
+function installSheet(){
+  const now=store.get("sq.theme")||"green";
+  sheet(close=>[el("h3",{},t("📲 ثبّت التطبيق","📲 Install the app")),
+    el("p",{class:"mute"},t("اختار لون الأيقونة وشاشة الفتح:","Pick the colour of the icon and opening screen:")),
+    el("div",{class:"row",style:"justify-content:center;gap:14px"},[["green","#1f8a5b",t("أخضر","Green")],["blue","#2563c9",t("أزرق","Blue")],["purple","#7048c8",t("بنفسجي","Purple")],["rose","#c43d6b",t("روز","Rose")]].map(([k,c,n])=>
+      el("button",{type:"button","aria-label":n,"aria-pressed":String(k===now),style:"width:52px;height:52px;border-radius:50%;cursor:pointer;background:"+c+";border:4px solid "+(k===now?"var(--card)":c)+";box-shadow:0 0 0 2px "+(k===now?c:"transparent"),onclick:()=>{
+        if(k===now)return;
+        store.set("sq.theme",k==="green"?null:k);
+        /* بنحمل الصفحة من جديد عشان المتصفح يقرا ملف اللون الجديد */
+        try{sessionStorage.setItem("sq.install","1")}catch(e){}
+        location.reload();
+      }}))),
+    btn(t("ثبّت باللون ده","Install with this colour"),async()=>{
+      close();
+      if(installEvent){installEvent.prompt();installEvent=null}
+      else sheet(done=>[el("h3",{},t("ثبّته من المتصفح","Install from your browser")),
+        el("p",{},t("أندرويد: قايمة ⋮ ← «إضافة إلى الشاشة الرئيسية». آيفون: زرار المشاركة ← «إضافة إلى الشاشة الرئيسية». لو متثبت قبل كده امسحه الأول.","Android: ⋮ menu → Add to Home screen. iPhone: Share → Add to Home Screen. If it is already installed, remove it first.")),
+        btn(t("تمام","OK"),done,"btn big")]);
+    },"btn big")]);
 }
 
 /* آخر صفحة كنت فيها، عشان الريلود يرجعك ليها */
@@ -1264,6 +1332,7 @@ function accountPage(){
       el("div",{class:"swatches"},Object.entries(colors).map(([k,[c,n]])=>el("button",{type:"button",style:"background:"+c,"aria-label":n,title:n,"aria-pressed":String((draft.theme||savedValue("theme"))===k),onclick:()=>look("theme",k)}))),
       el("label",{class:"switch"},el("span",{class:"grow"},el("b",{},t("الوضع الليلي","Dark mode")),el("span",{class:"mute"},t("أريح للعين بالليل","Easier on the eyes at night"))),
         el("input",{type:"checkbox",role:"switch",checked:draft.dark!==undefined?draft.dark:savedValue("dark"),onchange:e=>look("dark",e.target.checked)}))),
+    btn(t("📲 ثبّت التطبيق","📲 Install app"),()=>guard(installSheet),"btn sec big"),
     btn(t("تسجيل خروج","Sign out"),()=>guard(async()=>{
       if(!await ask(t("تسجل خروج؟","Sign out?"),t("خروج","Sign out"),true))return;
       const unlock=lock(t(...WAITS.logout));
@@ -1517,7 +1586,11 @@ document.addEventListener("keydown",e=>{
 for(const n of ["gesturestart","gesturechange"])document.addEventListener(n,e=>e.preventDefault(),{passive:false});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 window.addEventListener("load",()=>typeset(app));
-paint();flush();boot();
+paint();flush();
+boot().then(()=>{
+  let ask=false;try{ask=sessionStorage.getItem("sq.install")==="1";sessionStorage.removeItem("sq.install")}catch(e){}
+  if(ask&&me)setTimeout(installSheet,400);
+});
 </script>
 </body>
 </html>

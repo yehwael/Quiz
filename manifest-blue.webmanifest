@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "كويز المذاكرة",
+  "short_name": "كويزاتي",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#2563c9",
+  "theme_color": "#2563c9",
+  "icons": [
+    {
+      "src": "icon-blue.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-blue.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

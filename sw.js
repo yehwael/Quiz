@@ -1,5 +1,5 @@
 // الصفحة نفسها بتيجي من النت الأول (ولو مفيش نت أو بطيء من الجهاز)، وباقي الملفات من الجهاز على طول
-var CACHE = 'quiz-v7';
+var CACHE = 'quiz-v8';
 var CDN = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com'];
 
 self.addEventListener('install', function (e) {
