@@ -176,7 +176,7 @@ body.quiz main{padding-top:0;padding-bottom:calc(100px + env(safe-area-inset-bot
 .switch{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--bd);font-weight:400}
 .switch:last-child{border-bottom:0}
 .switch b{display:block;font-size:14.5px}
-.switch input{appearance:none;-webkit-appearance:none;flex:none;width:50px;min-height:30px;height:30px;margin:0;padding:0;border:0;border-radius:99px;background:#c9d6ce;position:relative;cursor:pointer}
+.switch input{appearance:none;-webkit-appearance:none;flex:none;width:50px;min-height:30px;height:30px;margin:0;padding:0;border:0;border-radius:99px;background:color-mix(in srgb,var(--mut) 35%,transparent);position:relative;cursor:pointer}
 .switch input::after{content:"";position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0003;transition:right .2s}
 .switch input:checked{background:var(--g)}.switch input:checked::after{right:23px}
 .pick{display:flex;flex-direction:column;gap:8px;margin:8px 0}
@@ -614,7 +614,7 @@ function tell(title,text){
 function fault(e){if(e.code==="auth")return signOut();tell(e.message)}
 
 const ICONS={
-  ok:'<svg viewBox="0 0 72 72" style="stroke:var(--ok)"><circle class="draw" cx="36" cy="36" r="30"/><path class="draw" d="M22 37l10 10 19-21"/></svg>',
+  ok:'<svg viewBox="0 0 72 72" style="stroke:var(--g)"><circle class="draw" cx="36" cy="36" r="30"/><path class="draw" d="M22 37l10 10 19-21"/></svg>',
   no:'<svg viewBox="0 0 72 72" style="stroke:var(--red)"><circle class="draw" cx="36" cy="36" r="30"/><path class="draw" d="M25 25l22 22M47 25L25 47"/></svg>',
   copy:'<svg viewBox="0 0 72 72" style="stroke:var(--g)"><rect x="14" y="12" width="32" height="40" rx="5"/><rect class="page" x="14" y="12" width="32" height="40" rx="5" style="fill:var(--light)"/></svg>',
   trash:'<svg viewBox="0 0 72 72" style="stroke:var(--red)"><path d="M22 28l3 34h22l3-34M31 37v16M41 37v16"/><path class="lid" d="M18 20h36M29 20v-6h14v6"/></svg>'
@@ -1387,13 +1387,12 @@ function accountPage(){
       el("div",{class:"swatches",style:"flex-wrap:wrap"},Object.entries(colors).map(([k,[c,n]])=>el("button",{type:"button",style:"background:"+c,"aria-label":n,title:n,"aria-pressed":String((draft.theme||savedValue("theme"))===k),onclick:()=>look("theme",k)}))),
       el("label",{class:"switch"},el("span",{class:"grow"},el("b",{},t("الوضع الليلي","Dark mode")),el("span",{class:"mute"},t("أريح للعين بالليل","Easier on the eyes at night"))),
         el("input",{type:"checkbox",role:"switch",checked:draft.dark!==undefined?draft.dark:savedValue("dark"),onchange:e=>look("dark",e.target.checked)}))),
-    btn(t("📲 ثبّت التطبيق","📲 Install app"),()=>guard(installSheet),"btn sec big"),
+    el("div",{class:"stack"},btn(t("📲 ثبّت التطبيق","📲 Install app"),()=>guard(installSheet),"btn sec big"),
     btn(t("تسجيل خروج","Sign out"),()=>guard(async()=>{
       if(!await ask(t("تسجل خروج؟","Sign out?"),t("خروج","Sign out"),true))return;
       const unlock=lock(t(...WAITS.logout));
       await flush();try{await call("logout")}catch(e){}unlock();signOut();
-    }),"btn red big"),
-    contact(),
+    }),"btn red big")),
     el("div",{style:"height:12px"}));
   if(me.role==="admin")adminPanel(admin);
 }
