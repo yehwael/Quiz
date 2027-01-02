@@ -813,7 +813,7 @@ const loading=()=>el("div",{role:"status","aria-label":t("بحمّل","Loading")
 /* كل سؤال: [القسم، السؤال عربي، English، الخطوات عربي (مفصولة بـ |)، English، الصور، زرار "وديني"، كلمات للبحث] */
 const HELP_CATS=[["acc","👤","الحساب","Account"],["sub","📚","المواد","Subjects"],["make","➕","عمل الكويز","Making quizzes"],["edit","🛠️","التحكم في الكويز","Managing quizzes"],["share","🤝","المشاركة","Sharing"],["solve","✍️","المذاكرة والامتحان","Studying and exams"],["app","⚙️","الإعدادات والتطبيق","Settings and app"]];
 const HELP=[
-["acc","إزاي أعمل حساب جديد؟","How do I create an account?","من الصفحة الرئيسية دوس «ابدأ مجاناً»، أو من صفحة الدخول اختار «حساب جديد».|اكتب اسمك ورقم تليفونك وباسورد 6 حروف أو أرقام على الأقل.|دوس «اعمل الحساب».","On the home page press “Start free”, or choose “New account” on the sign-in page.|Enter your name, phone number and a password of at least 6 characters.|Press “Create account”.",["signup"],"","تسجيل اشتراك register sign up"],
+["acc","إزاي أعمل حساب جديد؟","How do I create an account?","من الصفحة الرئيسية دوس «ابدأ الآن»، أو من صفحة الدخول اختار «حساب جديد».|اكتب اسمك ورقم تليفونك وباسورد 6 حروف أو أرقام على الأقل.|دوس «اعمل الحساب».","On the home page press “Start free”, or choose “New account” on the sign-in page.|Enter your name, phone number and a password of at least 6 characters.|Press “Create account”.",["signup"],"","تسجيل اشتراك register sign up"],
 ["acc","إزاي أسجل دخول؟","How do I sign in?","دوس «تسجيل دخول».|اكتب رقم تليفونك والباسورد ودوس «دخول».|علامة العين بتظهر الباسورد وانت بتكتبه.","Press “Sign in”.|Enter your phone number and password.|The eye button shows the password as you type.",[],"","دخول لوجين login"],
 ["acc","نسيت الباسورد أعمل إيه؟","I forgot my password","ابعت لصاحب الموقع على واتساب من تحت.|هيبعتلك باسورد مؤقت.|ادخل بيه، وغيّره من «حسابي».","Message the site owner on WhatsApp using the button below.|You will get a temporary password.|Sign in with it, then change it under “Account”.",[],"","ناسي كلمة السر forgot reset"],
 ["acc","مكتوب «محاولات كتير» ومش عارف أدخل","It says “Too many attempts”","بعد 8 محاولات غلط الدخول بيقف.|استنى ربع ساعة وجرب تاني.","After 8 wrong tries, sign-in pauses.|Wait 15 minutes and try again.",[],"","مقفول قفل locked غلط"],
@@ -919,7 +919,7 @@ function landing(){
     el("div",{class:"lnav"},el("b",{class:"brandcap"},icon("cap"),t("كويز المذاكرة","Study Quiz")),btn(lang==="ar"?"EN":"ع",switchLang,"pillbtn"),btn(t("تسجيل دخول","Sign in"),go(false),"btn sec small")),
     el("div",{class:"lhero"},el("div",{},el("h1",{},t("حوّل محاضرتك لـ","Turn your lecture into a "),el("em",{},t("كويز","quiz"))),
         el("p",{},t("ذاكر سؤال بسؤال بالشرح، امتحن نفسك، وارجع لغلطاتك لحد ما تقفلها.","Study with explanations, take exams, and drill your mistakes.")),
-        el("div",{class:"row"},btn(t("ابدأ مجاناً","Start free"),go(true),"btn"),btn(t("عندي حساب","I have an account"),go(false),"btn sec"),btn(t("❓ إزاي أستخدمه؟","❓ How does it work?"),helpPage,"btn sec"))),
+        el("div",{class:"row"},btn(t("ابدأ الآن","Start free"),go(true),"btn"),btn(t("عندي حساب","I have an account"),go(false),"btn sec"),btn(t("❓ إزاي أستخدمه؟","❓ How does it work?"),helpPage,"btn sec"))),
       el("div",{class:"card demo","aria-hidden":"true"},el("p",{class:"q",dir:"ltr"},"What does a central bank control?"),demo("bad","A","Tourism"),demo("good","B","Money supply"),demo("","C","Imports only"))),
     el("div",{class:"grid"},card("🤖",t("الأسئلة من محاضرتك","Questions from your lecture"),t("انسخ الطلب لأي AI والصق النتيجة.","Copy the prompt into any AI, paste the result.")),
       card("🎯",t("غلطاتك في مكان واحد","Your mistakes in one place"),t("راجعها لكل مادة بضغطة.","Review them per class in one tap.")),
@@ -937,7 +937,7 @@ function landing(){
     sec(t("أسئلة متكررة","Questions"),"",el("div",{class:"stack"},
       faq(t("الموقع بفلوس؟","Is it free?"),t("لا، مجاني.","Yes, it is free.")),faq(t("تقدمي بيتحفظ؟","Is progress saved?"),t("أيوه، على حسابك، وتكمل من أي جهاز.","Yes, on your account, across devices.")),
       faq(t("ينفع أستخدمه على الموبايل؟","Does it work on phones?"),t("أيوه، وتقدر تثبّته كتطبيق من صفحة «حسابي».","Yes, and you can install it as an app from Account.")))),
-    el("div",{class:"cta sr"},el("h2",{},t("جاهز تقفل المادة؟","Ready to ace it?")),el("p",{},t("اعمل أول كويز ليك دلوقتي.","Make your first quiz now.")),btn(t("ابدأ مجاناً","Start free"),go(true),"btn")),
+    el("div",{class:"cta sr"},el("h2",{},t("جاهز تقفل المادة؟","Ready to ace it?")),el("p",{},t("اعمل أول كويز ليك دلوقتي.","Make your first quiz now.")),btn(t("ابدأ الآن","Start free"),go(true),"btn")),
     btn(t("❓ إزاي أستخدم الموقع؟","❓ How do I use the site?"),helpPage,"btn sec big",{style:"margin-bottom:12px"}),
     contact(),
     el("p",{class:"mute center"},t("كويز المذاكرة · 2026","Study Quiz · 2026")));
