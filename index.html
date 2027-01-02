@@ -398,6 +398,14 @@ body,.card,.kc,.tabs,.appbar,.qbar,.qtop,input,select,textarea,.chip,.opt,.mode,
 .kc .btn.main:hover:not(:disabled){background:var(--c);filter:brightness(.92)}
 .sheetback{margin-right:auto;transform:scaleX(-1);min-height:42px}
 .sheet>*{flex-shrink:0}.hits{max-height:40vh;overflow-y:auto}
+/* ===== المساعدة ===== */
+.helpwrap{max-width:760px;margin:0 auto}
+.helpfind{margin:10px 0 16px}
+.helpcat{margin:20px 0 10px}
+.helpq summary{min-height:32px;line-height:1.6}
+.helpq ol{padding-inline-start:22px;margin:12px 0}
+.helpq li{margin-bottom:6px}
+.helpq img{display:block;width:100%;max-width:380px;height:auto;margin:10px auto;border:1px solid var(--bd);border-radius:12px}
 </style>
 </head>
 <body>
@@ -572,6 +580,7 @@ const PATHS={
   x:'<path d="M6 6l12 12M18 6L6 18"/>',
   back:'<path d="M9 5l7 7-7 7"/>',
   more:'<path d="M5 12h.010M12 12h.010M19 12h.010"/>',
+  help:'<circle cx="12" cy="12" r="9"/><path d="M9.200 9a3 3 0 115 2.500c-1.400.900-2.200 1.400-2.200 2.800M12 17.500h.010"/>',
   cap:'<path d="M2 9l10-5 10 5-10 5zM6 11.500V17c3.500 2.700 8.500 2.700 12 0v-5.500M22 9v6"/>'
 };
 const icon=name=>{const s=el("span",{style:"display:contents"});s.innerHTML='<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+PATHS[name]+'</svg>';return s};
@@ -700,7 +709,7 @@ function chrome(){
   const sig=JSON.stringify([lang,extra.map(x=>[x.id,x.name,colorOf(x.id)])]);
   if(sig!==navSig){
     navSig=sig;
-    nav.replaceChildren(navPill,el("div",{class:"navx brand",onclick:goHome},el("span",{class:"brandcap"},icon("cap"),t("كويز المذاكرة","Study Quiz"))),...[["home","book",t("موادي","Subjects"),goHome],["browse","people",t("المشاركات","Shared"),browsePage],["add","plus",t("كويز جديد","New quiz"),()=>addPage()],["account","user",t("حسابي","Account"),accountPage]].map(([id,ic,name,fn])=>
+    nav.replaceChildren(navPill,el("div",{class:"navx brand",onclick:goHome},el("span",{class:"brandcap"},icon("cap"),t("كويز المذاكرة","Study Quiz"))),...[["home","book",t("موادي","Subjects"),goHome],["browse","people",t("المشاركات","Shared"),browsePage],["add","plus",t("كويز جديد","New quiz"),()=>addPage()],["account","user",t("حسابي","Account"),accountPage],["help","help",t("المساعدة","Help"),helpPage]].map(([id,ic,name,fn])=>
     btn([el("i",{},icon(ic)),name],id==="home"?goHome:()=>guard(fn),null,{"data-tab":id})),
     el("p",{class:"navx"},t("موادك","Your classes")),...extra.map(x=>btn([el("i",{style:"background:"+colorOf(x.id)}),el("span",{dir:"auto"},x.name)],()=>guard(()=>subjectPage(x.id)),"navx")));
   }
@@ -800,6 +809,89 @@ function show(key,redo,kind,...nodes){
 const empty=(emoji,text,...more)=>el("div",{class:"card center stack"},el("div",{style:"font-size:40px"},emoji),el("p",{style:"margin:0"},text),more);
 const loading=()=>el("div",{role:"status","aria-label":t("بحمّل","Loading")},el("div",{class:"skel"}),el("div",{class:"skel"}));
 
+/* ===== المساعدة: إزاي أعمل…؟ ===== */
+/* كل سؤال: [القسم، السؤال عربي، English، الخطوات عربي (مفصولة بـ |)، English، الصور، زرار "وديني"، كلمات للبحث] */
+const HELP_CATS=[["acc","👤","الحساب","Account"],["sub","📚","المواد","Subjects"],["make","➕","عمل الكويز","Making quizzes"],["edit","🛠️","التحكم في الكويز","Managing quizzes"],["share","🤝","المشاركة","Sharing"],["solve","✍️","المذاكرة والامتحان","Studying and exams"],["app","⚙️","الإعدادات والتطبيق","Settings and app"]];
+const HELP=[
+["acc","إزاي أعمل حساب جديد؟","How do I create an account?","من الصفحة الرئيسية دوس «ابدأ مجاناً»، أو من صفحة الدخول اختار «حساب جديد».|اكتب اسمك ورقم تليفونك وباسورد 6 حروف أو أرقام على الأقل.|دوس «اعمل الحساب».","On the home page press “Start free”, or choose “New account” on the sign-in page.|Enter your name, phone number and a password of at least 6 characters.|Press “Create account”.",["signup"],"","تسجيل اشتراك register sign up"],
+["acc","إزاي أسجل دخول؟","How do I sign in?","دوس «تسجيل دخول».|اكتب رقم تليفونك والباسورد ودوس «دخول».|علامة العين بتظهر الباسورد وانت بتكتبه.","Press “Sign in”.|Enter your phone number and password.|The eye button shows the password as you type.",[],"","دخول لوجين login"],
+["acc","نسيت الباسورد أعمل إيه؟","I forgot my password","ابعت لصاحب الموقع على واتساب من تحت.|هيبعتلك باسورد مؤقت.|ادخل بيه، وغيّره من «حسابي».","Message the site owner on WhatsApp using the button below.|You will get a temporary password.|Sign in with it, then change it under “Account”.",[],"","ناسي كلمة السر forgot reset"],
+["acc","مكتوب «محاولات كتير» ومش عارف أدخل","It says “Too many attempts”","بعد 8 محاولات غلط الدخول بيقف.|استنى ربع ساعة وجرب تاني.","After 8 wrong tries, sign-in pauses.|Wait 15 minutes and try again.",[],"","مقفول قفل locked غلط"],
+["acc","إزاي أغير الباسورد؟","How do I change my password?","ادخل «حسابي».|افتح «🔑 تغيير الباسورد».|اكتب الحالي والجديد ودوس «غيّر الباسورد».","Open “Account”.|Open “🔑 Change password”.|Enter the current and new passwords, then press “Change password”.",["password"],"account","كلمة السر password"],
+["acc","إزاي أسجل خروج؟","How do I sign out?","ادخل «حسابي».|انزل لآخر الصفحة ودوس «تسجيل خروج» وأكد.","Open “Account”.|Scroll to the bottom, press “Sign out” and confirm.",[],"account","خروج logout"],
+
+["sub","إزاي أضيف مادة؟","How do I add a subject?","من «موادي» دوس «➕ إضافة مادة».|دوّر باسم المادة أو الكود، أو انزل في القايمة.|دوس «ضيفها».","On “Subjects” press “➕ Add class”.|Search by name or code, or scroll the list.|Press “Add”.",["add-button","add-subject"],"add-subject","اضافه ماده كورس class course"],
+["sub","مادتي مش موجودة، أعملها إزاي؟","My subject is not in the list","دوس «➕ إضافة مادة» واكتب اسم المادة كامل.|لو ظهر «هل تقصد دي؟» اتأكد إن مادتك مش منهم.|دوس «اعمل مادة جديدة».|اختار أيقونة ودوس «اعمل المادة».","Press “➕ Add class” and type the full subject name.|If “Did you mean?” appears, check yours is not there.|Press “Create: …”.|Pick an icon and press “Create class”.",["new-subject","pick-icon"],"add-subject","مادة جديدة انشاء create new"],
+["sub","إزاي أدور في موادي؟","How do I search my subjects?","خانة «🔎 دور في موادك» بتظهر لما يبقى عندك أكتر من 3 مواد.|اكتب اسم المادة أو الكود أو اسم الدكتور.","The search box appears once you have more than 3 subjects.|Type the subject name, code or teacher.",[],"home","بحث search"],
+["sub","إزاي أغير لون المادة أو أكتب اسم الدكتور؟","How do I set a colour or teacher name?","من «موادي» دوس «⋮» على كارت المادة.|اكتب اسم الدكتور واختار لون.|دوس «حفظ».","On “Subjects” press “⋮” on the subject card.|Enter the teacher and pick a colour.|Press “Save”.",["subject-menu"],"home","لون دكتور color teacher"],
+["sub","إزاي أثبت مادة أو أغير ترتيبها؟","How do I pin or reorder subjects?","دوس «⋮» على كارت المادة.|«📌 ثبّت في الأول» بتطلعها فوق.|«⬆️ قدّم» و«⬇️ أخّر» بيحركوها خطوة.","Press “⋮” on the subject card.|“📌 Pin to top” moves it first.|“Move earlier / later” moves it one step.",["subject-menu"],"home","تثبيت ترتيب pin order"],
+["sub","إزاي أأرشف مادة وأرجعها؟","How do I archive and restore a subject?","دوس «⋮» على كارت المادة واختار «📦 أرشفة».|عشان ترجعها دوس «📦 الأرشيف» في «موادي» وبعدين «رجّعها».","Press “⋮” on the card and choose “📦 Archive”.|To restore, press “📦 Archive” on “Subjects”, then “Restore”.",[],"home","اخفاء ارشيف archive hide"],
+["sub","إزاي أشيل مادة من عندي؟","How do I remove a subject?","دوس «⋮» على كارت المادة واختار «🚪 إلغاء التسجيل».|أو من جوه المادة دوس «شيل المادة من عندي».|الكويزات مش بتتمسح، وتقدر تضيف المادة تاني.","Press “⋮” on the card and choose “🚪 Unenroll”.|Or open the subject and press “Remove subject from my list”.|Quizzes are kept and you can add it again.",[],"home","حذف مسح الغاء delete remove"],
+
+["make","إزاي أعمل كويز من المحاضرة؟","How do I make a quiz from my lecture?","ادخل «كويز جديد»، أو «➕ أضف كويز للمادة دي» من جوه المادة.|اختار المادة ونوع الأسئلة.|دوس «📋 انسخ الطلب».|الصقه في ChatGPT أو Gemini وابعت معاه المحاضرة.|انسخ الرد كله والصقه في خانة الكود.|دوس «✅ إضافة الكويز».","Open “New quiz”, or “➕ Add a quiz here” inside a subject.|Pick the subject and question type.|Press “📋 Copy prompt”.|Paste it into ChatGPT or Gemini with your lecture.|Copy the whole reply into the code box.|Press “✅ Add quiz”.",["new-quiz","paste-code"],"add","كويز جديد ذكاء اصطناعي ai chatgpt prompt الطلب امتحان"],
+["make","إزاي أختار نوع الأسئلة أو أضيف تعليمات؟","How do I choose question type or add instructions?","في «كويز جديد» اختار: اختياري بس، أو مقالي بس، أو الاتنين.|افتح «تعليمات إضافية» واكتب اللي عايزه، مثلاً عدد الأسئلة.|بعدين دوس «انسخ الطلب».","On “New quiz” choose MCQ only, essay only, or both.|Open “Extra instructions” and write what you want, such as the number of questions.|Then press “Copy prompt”.",["new-quiz"],"add","mcq مقالي اختياري عدد"],
+["make","الكود مش راضي يتضاف، أعمل إيه؟","The code will not add","اقرا الرسالة الحمرا، بتقولك الغلط فين أو في أنهي سؤال.|ابعت الرسالة للـ AI وقوله يصلّح الـ JSON.|تأكد إنك ناسخ الرد كله من أول { لآخر }.|كل سؤال اختياري من 2 لـ 8 اختيارات، والكويز أقصاه 300 سؤال.","Read the red message: it says what is wrong or which question.|Send it to the AI and ask it to fix the JSON.|Make sure you copied everything from { to }.|Each MCQ needs 2 to 8 options, and a quiz holds at most 300 questions.",[],"add","خطأ غلطه error json مشكلة"],
+
+["edit","إزاي أعدل اسم الكويز أو الأسئلة؟","How do I rename or edit a quiz?","دوس «⋯» على كارت الكويز (لكويزاتك انت).|«✏️ تعديل الاسم» أو «📝 تعديل الأسئلة».|تعديل الأسئلة بيمسح تقدمك في الكويز ده.","Press “⋯” on your quiz card.|Choose “✏️ Rename” or “📝 Edit questions”.|Editing questions clears your progress on that quiz.",["quiz-menu"],"home","تعديل تغيير edit rename"],
+["edit","إزاي أمسح كويز؟","How do I delete a quiz?","دوس «⋯» على كارت الكويز.|لو الكويز بتاعك: «🗑️ مسح الكويز» وأكد.|لو واخده من المشاركات: «شيله من عندي».","Press “⋯” on the quiz card.|Your own quiz: “🗑️ Delete quiz” and confirm.|A shared quiz: “Remove from mine”.",["quiz-menu"],"home","حذف مسح delete remove"],
+["edit","إزاي أخفي كويز وأرجعه؟","How do I hide and show a quiz?","دوس «⋯» واختار «🙈 اخفي الكويز».|عشان ترجعه دوس «👁️ الكويزات المخفية» جوه المادة وبعدين «أظهره».","Press “⋯” and choose “🙈 Hide quiz”.|To bring it back, press “👁️ Hidden quizzes” inside the subject, then “Show”.",["quiz-menu"],"home","اخفاء hide"],
+["edit","إزاي أنسخ كود الكويز؟","How do I copy a quiz’s code?","دوس «⋯» على كارت الكويز.|دوس «📋 انسخ الكود».","Press “⋯” on the quiz card.|Press “📋 Copy code”.",["quiz-menu"],"home","نسخ json copy export"],
+
+["share","إزاي أنشر كويز لصحابي؟","How do I publish a quiz?","دوس «⋯» على كويز بتاعك.|دوس «🔒 خاص — انشره للناس» ووافق.|هيظهر في «المشاركات» لكل اللي ضايف نفس المادة، ومعاه اسمك.|لإلغاء النشر: «⋯» وبعدين «إلغاء النشر».","Press “⋯” on your quiz.|Press “🔒 Private — publish” and confirm.|Everyone who added the same subject sees it under “Shared”, with your name.|To undo: “⋯”, then “unpublish”.",["quiz-menu"],"home","مشاركه نشر share publish public"],
+["share","إزاي آخد كويز حد تاني؟","How do I add someone else’s quiz?","الأول ضيف المادة عندك.|ادخل «المشاركات» ودوّر على الكويز.|دوس «افتح» وبعدين «➕ أضفه لموادي».|تقدمك فيه بيبقى ليك انت.","First add the subject.|Open “Shared” and find the quiz.|Press “Open”, then “➕ Add to my subjects”.|Your progress on it is your own.",["shared","add-shared"],"browse","مشاركات صاحبي جاهز shared"],
+["share","ليه مش شايف كويزات في المشاركات؟","Why do I see no shared quizzes?","المشاركات بتعرض المواد اللي انت ضايفها بس.|ضيف المادة من «موادي» وارجع للمشاركات.","“Shared” only lists subjects you have added.|Add the subject, then open “Shared” again.",[],"add-subject","فاضي مش ظاهر empty"],
+
+["solve","إيه الفرق بين المذاكرة والامتحان؟","What is the difference between study and exam?","مذاكرة: بتعرف الإجابة والشرح بعد كل سؤال.|امتحان: تقدر تغير إجابتك، والنتيجة بعد التسليم.|كل واحد ليه تقدمه لوحده.","Study: answer and explanation after each question.|Exam: you can change answers; results after you submit.|Each keeps its own progress.",["modes"],"home","study exam ابدأ احل"],
+["solve","إزاي أأكد الإجابة قبل ما تتصحح؟","How do I confirm before grading?","ادخل «حسابي».|اختار «تأكيد قبل الإرسال».|دوس «حفظ».","Open “Account”.|Choose “Confirm first”.|Press “Save”.",["confirm"],"account","تاكيد confirm غلطة ضغطت"],
+["solve","إزاي أجيب تلميح أو شرح زيادة؟","How do I get a hint or more explanation?","في المذاكرة دوس «💡 تلميح» قبل ما تجاوب (لو السؤال ليه تلميح).|بعد ما تجاوب دوس «✨ اسأل Gemini».|السؤال بيتنسخ، الصقه في Gemini.","In study mode press “💡 Hint” before answering, if the question has one.|After answering press “✨ Ask Gemini”.|The question is copied; paste it into Gemini.",["hint","answered"],"","تلميح شرح hint gemini مش فاهم"],
+["solve","إزاي أحل السؤال المقالي؟","How do essay questions work?","حل في ورقة الأول.|في المذاكرة دوس «👣 اظهر الخطوة» خطوة خطوة، أو «الحل كله».|في الامتحان الحل بيظهر بعد التسليم.","Solve on paper first.|In study mode press “Show step”, or “Full solution”.|In an exam the solution appears after you submit.",[],"","مسألة خطوات essay steps"],
+["solve","إزاي أتنقل بين الأسئلة؟","How do I move between questions?","«التالي» و«السابق» تحت، و«تخطّي» لو مش عارف.|زرار المربعات فوق بيفتح كل الأسئلة.|أزرق متجاوب، أصفر متساب، وفي المذاكرة أخضر صح وأحمر غلط.","Use “Next” and “Previous”, or “Skip”.|The grid button shows all questions.|Blue answered, yellow skipped; in study mode green right and red wrong.",["grid"],"","تخطي سؤال skip next الوان"],
+["solve","إزاي أعلم سؤال أرجعله؟","How do I mark a question for review?","دوس «🔖 راجع بعدين» فوق السؤال.|هتلاقي عليه نقطة برتقالي في خريطة الأسئلة.","Press “🔖 Review later” above the question.|It gets an orange dot in the question grid.",["hint"],"","علامه flag bookmark"],
+["solve","إزاي أمسح إجابتي في الامتحان؟","How do I clear an exam answer?","دوس «✕ امسح إجابتي» تحت الاختيارات.|أو اختار إجابة تانية.","Press “✕ Clear my answer” under the options.|Or pick another one.",[],"","الغاء تغيير clear"],
+["solve","إزاي أخرج وأكمل بعدين؟","How do I leave and continue later?","دوس «خروج» فوق، تقدمك بيتحفظ.|ارجع ودوس «كمّل»، من كارت الكويز أو من فوق في «موادي».","Press “Exit”; your progress is saved.|Come back and press “Continue” on the quiz card or on “Subjects”.",[],"home","حفظ تقدم resume continue وقفت"],
+["solve","إزاي أسلم وأشوف النتيجة؟","How do I submit and see my score?","من آخر سؤال أو من خريطة الأسئلة دوس «إنهاء» أو «سلّم الامتحان».|راجع عدد اللي حليته واللي سبته وأكد.|هتشوف درجتك والأسئلة اللي محتاجة مراجعة.","On the last question or in the grid press “Finish” or “Submit exam”.|Check the solved and skipped counts and confirm.|You see your score and what to review.",["result"],"","انهاء درجه score submit finish"],
+["solve","إزاي أعيد الكويز من الأول؟","How do I restart a quiz?","من صفحة النتيجة دوس «🔄 حل من الأول».|أو «⋯» على كارت الكويز واختار «ابدأ المذاكرة / الامتحان من الأول».","On the results page press “🔄 Try again”.|Or press “⋯” on the quiz card and choose Restart.",["result"],"home","اعادة تاني restart retry"],
+["solve","إزاي أراجع غلطاتي بس؟","How do I practise only my mistakes?","بعد النتيجة دوس «🎯 حل الغلطات بس».|أو من جوه المادة «🎯 راجع غلطاتك في المادة».|التدريب ده مش بيغير درجتك المحفوظة.","On the results page press “🎯 Practise mistakes only”.|Or inside a subject press “🎯 Review your mistakes”.|Practice does not change your saved score.",["mistakes"],"home","اخطاء غلط مراجعه mistakes wrong"],
+["solve","في اختصارات للكيبورد؟","Are there keyboard shortcuts?","الأرقام من 1 لـ 8 تختار الإجابة.|الأسهم تتنقل بين الأسئلة.|Enter للزرار الرئيسي.","Keys 1 to 8 pick an option.|Arrow keys move between questions.|Enter presses the main button.",[],"","كمبيوتر keyboard shortcut"],
+
+["app","إزاي ألغي لخبطة الاختيارات أو أخفي الوقت؟","How do I stop shuffling or hide the timer?","ادخل «حسابي» وبعدين «إعدادات الكويز».|اقفل أو افتح: لخبطة الاختيارات، الانتقال التلقائي، إظهار الوقت.|دوس «حفظ». اللخبطة بتتطبق على المحاولات الجديدة.","Open “Account”, then “Quiz settings”.|Toggle shuffle, auto-advance and timer.|Press “Save”. Shuffle applies to new attempts.",["settings"],"account","ترتيب عشوائي وقت shuffle timer auto تلقائي"],
+["app","إزاي أغير اللون أو أشغل الوضع الليلي؟","How do I change colour or use dark mode?","ادخل «حسابي» وانزل لـ «🎨 الشكل».|اختار لون أو شغّل «الوضع الليلي».|دوس «حفظ».","Open “Account” and find “🎨 Appearance”.|Pick a colour or turn on “Dark mode”.|Press “Save”.",["look"],"account","ثيم dark theme مظلم"],
+["app","إزاي أغير اللغة؟","How do I change the language?","ادخل «حسابي» وبعدين «اللغة» واضغط الزرار.|دوس «حفظ».|قبل ما تسجل دخول: زرار EN في الصفحة الرئيسية.","Open “Account”, then “Language”.|Press “Save”.|Before signing in, use the button at the top of the home page.",[],"account","انجليزي عربي english language"],
+["app","إزاي أثبت الموقع كتطبيق على الموبايل؟","How do I install the app on my phone?","ادخل «حسابي» ودوس «📲 ثبّت التطبيق».|اختار لون الأيقونة ودوس «ثبّت باللون ده».|أندرويد: قايمة ⋮ ثم «إضافة إلى الشاشة الرئيسية».|آيفون: زرار المشاركة ثم «إضافة إلى الشاشة الرئيسية».","Open “Account” and press “📲 Install app”.|Pick the icon colour and press “Install with this colour”.|Android: ⋮ menu, then Add to Home screen.|iPhone: Share, then Add to Home Screen.",["install"],"account","تنزيل تحميل app install ايفون اندرويد"],
+["app","تقدمي بيتحفظ؟ وإيه «لسه متحفظش»؟","Is progress saved? What is “Not saved yet”?","تقدمك بيتحفظ لوحده على حسابك، وتكمل من أي جهاز.|لو ظهر «⚠ لسه متحفظش» يبقى النت فاصل.|سيب الصفحة مفتوحة لحد ما النت يرجع وهيتحفظ.","Progress saves to your account automatically and follows you to other devices.|“⚠ Not saved yet” means the connection dropped.|Keep the page open until it returns.",[],"","نت حفظ offline sync"],
+["app","إزاي أحدّث الصفحة؟","How do I refresh the page?","دوس على «موادي» أو اسم الموقع.|لو انت أصلاً في «موادي» الصفحة بتتحمل من جديد.","Press “Subjects” or the site name.|If you are already there, the page reloads.",[],"home","ريلود تحديث reload refresh"]
+];
+const HELP_STOP=["ازاي","ازي","كيف","عايز","عاوز","اعمل","انا","ليه","ايه","هو","في","من","على","مش","how","do","to","the","can","my","what","why","is"];
+const helpWords=s=>String(s).split(/\s+/).map(norm).filter(w=>w&&!HELP_STOP.map(norm).includes(w)).map(w=>w.length>4?w.replace(/^(وال|ال)/,""):w);
+function helpRank(h,words){
+  const q=norm(h[1]+h[2]),k=norm(h[7]),body=norm(h[3]+h[4]);
+  return words.reduce((n,w)=>n+(q.includes(w)?5:0)+(k.includes(w)?4:0)+(body.includes(w)?1:0),0);
+}
+let helpQuery="";
+function helpPage(){
+  tab="help";if(me)route("help");
+  const goTo={home,"add-subject":()=>{home();addSubject()},add:()=>addPage(),browse:browsePage,account:accountPage};
+  const item=(h,open)=>el("details",{class:"card helpq",open},el("summary",{},t(h[1],h[2])),
+    el("ol",{},t(h[3],h[4]).split("|").map(x=>el("li",{},x))),
+    h[5].map(n=>el("img",{src:"help-"+n+".webp",loading:"lazy",alt:t(h[1],h[2]),onerror:"this.remove()"})),
+    me&&h[6]?btn(t("ودّيني هناك","Take me there"),goTo[h[6]],"btn small"):null);
+  const out=el("div",{});
+  const draw=()=>{
+    const words=helpWords(helpQuery);
+    if(!words.length){
+      out.replaceChildren(...HELP_CATS.flatMap(([id,em,ar,en])=>[el("h2",{class:"helpcat"},em+" "+t(ar,en)),...HELP.filter(h=>h[0]===id).map(h=>item(h,false))]));
+      return;
+    }
+    const hits=HELP.map(h=>[h,helpRank(h,words)]).filter(x=>x[1]>1).sort((a,b)=>b[1]-a[1]).slice(0,8);
+    out.replaceChildren(...(hits.length?hits.map(([h],i)=>item(h,i===0)):[empty("🔍",t("ملقتش السؤال ده. جرب كلمة تانية أو ابعتلنا.","No match. Try another word or contact us."))]));
+  };
+  const search=el("input",{type:"search",dir:"auto",placeholder:t("🔎 اكتب سؤالك: أضيف مادة، الباسورد…","🔎 Type your question: add subject, password…"),"aria-label":t("بحث في المساعدة","Search help"),oninput:()=>{helpQuery=search.value;draw()}});
+  search.value=helpQuery;draw();
+  show("help",helpPage,me?"":"land",el("div",{class:"helpwrap"},
+    me?el("h2",{},t("إزاي أعمل…؟","How do I…?")):titleBar(t("إزاي أعمل…؟","How do I…?"),"",()=>trail.length?history.back():landing()),
+    el("div",{class:"helpfind"},search),out,contact()));
+}
+
 /* ===== الدخول ===== */
 function signOut(){
   token=null;me=null;doc=null;ticking=null;pending=null;draft={};syncBar();lang=store.get("sq.lang")==="en"?"en":"ar";paint();for(const k of ["sq.token",CACHE,"sq.dirty","sq.browse","sq.last"])store.set(k,null);
@@ -827,7 +919,7 @@ function landing(){
     el("div",{class:"lnav"},el("b",{class:"brandcap"},icon("cap"),t("كويز المذاكرة","Study Quiz")),btn(lang==="ar"?"EN":"ع",switchLang,"pillbtn"),btn(t("تسجيل دخول","Sign in"),go(false),"btn sec small")),
     el("div",{class:"lhero"},el("div",{},el("h1",{},t("حوّل محاضرتك لـ","Turn your lecture into a "),el("em",{},t("كويز","quiz"))),
         el("p",{},t("ذاكر سؤال بسؤال بالشرح، امتحن نفسك، وارجع لغلطاتك لحد ما تقفلها.","Study with explanations, take exams, and drill your mistakes.")),
-        el("div",{class:"row"},btn(t("ابدأ مجاناً","Start free"),go(true),"btn"),btn(t("عندي حساب","I have an account"),go(false),"btn sec"))),
+        el("div",{class:"row"},btn(t("ابدأ مجاناً","Start free"),go(true),"btn"),btn(t("عندي حساب","I have an account"),go(false),"btn sec"),btn(t("❓ إزاي أستخدمه؟","❓ How does it work?"),helpPage,"btn sec"))),
       el("div",{class:"card demo","aria-hidden":"true"},el("p",{class:"q",dir:"ltr"},"What does a central bank control?"),demo("bad","A","Tourism"),demo("good","B","Money supply"),demo("","C","Imports only"))),
     el("div",{class:"grid"},card("🤖",t("الأسئلة من محاضرتك","Questions from your lecture"),t("انسخ الطلب لأي AI والصق النتيجة.","Copy the prompt into any AI, paste the result.")),
       card("🎯",t("غلطاتك في مكان واحد","Your mistakes in one place"),t("راجعها لكل مادة بضغطة.","Review them per class in one tap.")),
@@ -846,6 +938,7 @@ function landing(){
       faq(t("الموقع بفلوس؟","Is it free?"),t("لا، مجاني.","Yes, it is free.")),faq(t("تقدمي بيتحفظ؟","Is progress saved?"),t("أيوه، على حسابك، وتكمل من أي جهاز.","Yes, on your account, across devices.")),
       faq(t("ينفع أستخدمه على الموبايل؟","Does it work on phones?"),t("أيوه، وتقدر تثبّته كتطبيق من صفحة «حسابي».","Yes, and you can install it as an app from Account.")))),
     el("div",{class:"cta sr"},el("h2",{},t("جاهز تقفل المادة؟","Ready to ace it?")),el("p",{},t("اعمل أول كويز ليك دلوقتي.","Make your first quiz now.")),btn(t("ابدأ مجاناً","Start free"),go(true),"btn")),
+    btn(t("❓ إزاي أستخدم الموقع؟","❓ How do I use the site?"),helpPage,"btn sec big",{style:"margin-bottom:12px"}),
     contact(),
     el("p",{class:"mute center"},t("كويز المذاكرة · 2026","Study Quiz · 2026")));
   const seenIt=new IntersectionObserver(list=>list.forEach(x=>{if(x.isIntersecting){x.target.classList.add("in");seenIt.unobserve(x.target)}}),{threshold:.08});
@@ -879,7 +972,7 @@ function loginPage(isNew,keep){
         token=r.token;store.set("sq.token",token);store.set(CACHE,null);
         if(r.boot){apply(r.boot);keepCache();home()}else await boot();
       }catch(err){go.disabled=false;go.classList.remove("busy");mode(fresh);msg.className="warn";msg.textContent=err.message}finally{clearTimeout(slow)}
-    }},fold,el("label",{},t("رقم التليفون","Phone number"),el("div",{class:"field"},icon("phone"),phone)),el("label",{},t("الباسورد","Password"),pass.node),msg,go)));
+    }},fold,el("label",{},t("رقم التليفون","Phone number"),el("div",{class:"field"},icon("phone"),phone)),el("label",{},t("الباسورد","Password"),pass.node),msg,go,btn(t("❓ محتاج مساعدة؟","❓ Need help?"),helpPage,"btn sec"))));
 }
 async function boot(){
   if(!token)return landing();
@@ -982,6 +1075,7 @@ function resume(){
   if(r.k&&r.k!=="home")home();
   if(r.k==="s"&&subjects.some(s=>s.id===r.sid))return subjectPage(r.sid);
   if(r.k==="account")return accountPage();
+  if(r.k==="help")return helpPage();
   if(r.k==="browse")return browsePage();
   if(r.k==="add")return addPage(r.sid);
   home();
